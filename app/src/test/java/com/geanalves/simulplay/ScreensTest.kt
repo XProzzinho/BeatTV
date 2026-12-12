@@ -55,7 +55,7 @@ class ScreensTest {
         fun party(seq: Int) = JSONObject().put("t", "party").put("on", true).put("url", "http://192.168.0.10:47802/festa")
             .put("now", JSONObject().put("title", "Evidências").put("by", "Ana"))
             .put("items", items).put("count", 10).put("left", 2_740_000L)
-            .put("new", JSONObject().put("seq", seq).put("title", "Evidências (ao vivo)").put("by", "Maria").put("idx", 5).put("in", 1_131_000L))
+            .put("new", JSONObject().put("seq", seq).put("title", "Evidências (ao vivo)").put("by", "Maria").put("idx", 2).put("in", 1_131_000L))
         a.onMessage(party(1)); shadowOf(Looper.getMainLooper()).idle()
         a.onMessage(party(2)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
         shot(root, "tv_5_pedido_novo")
@@ -75,7 +75,10 @@ class ScreensTest {
         a.onMessage(party(21)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900))
         shot(root, "tv_8_anuncio_pedido")
         pp.setVideo(true)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(6500))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5500))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(800))
+        shot(root, "tv_8b_voando")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2000))
         shot(root, "tv_9_lista_depois")
     }
 }

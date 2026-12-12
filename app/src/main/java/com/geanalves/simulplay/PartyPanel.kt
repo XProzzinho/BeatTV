@@ -480,14 +480,47 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         c.alpha = 0f; c.scaleX = 0.7f; c.scaleY = 0.7f
         c.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450).setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
         pendente = j
+        // pra onde o ingresso vai voar: a linha dele na lista (0 = tocando agora, 1.. = Nº 01..)
+        alvoLinha = if (now) 0 else nw.optInt("idx", -1).let { if (it in 0..3) it + 1 else -1 }
         postDelayed(fimAnuncio, 6_000)
     }
     private var pendente: JSONObject? = null
+    private var alvoLinha = -1
+    private var filaRows: List<View> = emptyList()
+
+    /** o ingresso do meio VOA até o lugar dele na lista e fica lá */
     private val fimAnuncio = Runnable {
-        val c = centro
-        c?.animate()?.alpha(0f)?.scaleX(0.85f)?.scaleY(0.85f)?.setDuration(350)?.withEndAction { removeView(c); if (centro === c) centro = null }?.start()
-        // depois do anúncio, a lista de ingressos aparece por 15 s
-        (last ?: pendente)?.let { mostraFila(it) }
+        val c = centro ?: return@Runnable
+        val j = last ?: pendente ?: return@Runnable
+        val alvo = alvoLinha
+        filaRows = emptyList()
+        mostraFila(j, alvo)
+        val ticket = c.getChildAt(1)
+        val destino = filaRows.getOrNull(alvo)
+        if (ticket == null || destino == null) {
+            // a música ficou lá no fim da fila: só some devagar
+            c.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setDuration(350).withEndAction { removeView(c); if (centro === c) centro = null }.start()
+            return@Runnable
+        }
+        // espera a lista se arrumar na tela pra saber onde fica a linha
+        fila.post { fila.post {
+            val a = IntArray(2); val b = IntArray(2)
+            ticket.getLocationInWindow(a); destino.getLocationInWindow(b)
+            if (ticket.width == 0 || destino.width == 0) { removeView(c); centro = null; destino.alpha = 1f; return@post }
+            c.getChildAt(0)?.animate()?.alpha(0f)?.setDuration(250)?.start() // some o "NOVO PEDIDO"
+            ticket.pivotX = 0f; ticket.pivotY = 0f
+            ticket.animate()
+                .translationX((b[0] - a[0]).toFloat()).translationY((b[1] - a[1]).toFloat())
+                .scaleX(destino.width.toFloat() / ticket.width).scaleY(destino.height.toFloat() / ticket.height)
+                .setDuration(750).setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+                .withEndAction {
+                    // encaixou: a linha da lista aparece no lugar e o ingresso voador some
+                    destino.alpha = 1f
+                    destino.scaleX = 1.08f; destino.scaleY = 1.08f
+                    destino.animate().scaleX(1f).scaleY(1f).setDuration(260).start()
+                    removeView(c); if (centro === c) centro = null
+                }.start()
+        } }
     }
 
     /** pedido novo: o cartão entra pela direita, fica 7 s e sai (não mexe no vídeo) */
@@ -576,7 +609,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** INGRESSOS DA FILA: a que está tocando ("agora no palco") e as próximas, cada uma com "pedido por" */
-    private fun mostraFila(j: JSONObject) {
+    private fun mostraFila(j: JSONObject, esconde: Int = -1) {
         val now = j.optJSONObject("now") ?: return
         if (!videoOn || idle) return
         filaAt = android.os.SystemClock.elapsedRealtime()
@@ -598,7 +631,9 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         removeCallbacks(hideReq); req.animate().cancel(); req.visibility = View.GONE
         fila.animate().cancel(); fila.alpha = 1f
         fila.visibility = View.VISIBLE
+        filaRows = rows
         rows.forEachIndexed { i, r ->
+            if (i == esconde) { r.alpha = 0f; r.translationX = 0f; return@forEachIndexed } // o ingresso voando ocupa esse lugar
             r.alpha = 0f; r.translationX = dp(70).toFloat()
             r.animate().alpha(1f).translationX(0f).setStartDelay(150L + i * 120L).setDuration(380)
                 .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
