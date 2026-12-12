@@ -403,6 +403,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     /** risquinho pontilhado entre o ingresso e o canhoto */
     private inner class Picote(c: android.content.Context) : View(c) {
         private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#CBD5E1"); strokeWidth = d * 2 }
+        // sem altura própria: estica só até a altura do ingresso
+        override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) MeasureSpec.getSize(h) else 0)
         override fun onDraw(cv: android.graphics.Canvas) { var y = 0f; val x = width / 2f; while (y < height) { cv.drawLine(x, y, x, y + d * 5, p); y += d * 10 } }
     }
 
