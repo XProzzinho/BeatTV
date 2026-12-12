@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  /* o player fica pequeno (480p no máximo) e é ampliado pra tela inteira:
-     o YouTube escolhe a qualidade pelo tamanho do player, então ele nunca passa de 480p */
+  /* o player fica do tamanho de 720p (o máximo) e é ampliado pra tela inteira:
+     o YouTube escolhe a qualidade pelo tamanho do player, então ele nunca passa de 720p */
   #caixa { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   #caixa iframe, #p { width: 100%; height: 100%; display: block; }
   /* capa do BeatTV por cima do vídeo quando pausa (esconde as letras grandes do YouTube) */
@@ -27,9 +27,10 @@
 <script>
   var player = null, apiReady = false, pendingId = null;
 
-  /* ===== QUALIDADE: máximo 480p; se a internet piorar, desce pra 360p e 240p sozinho ===== */
+  /* ===== QUALIDADE: máximo 720p; se a internet piorar, desce pra 480p, 360p e 240p sozinho ===== */
   var NIVEIS = [
-    { w: 854, h: 480, q: 'large' },   // 480p (o máximo)
+    { w: 1280, h: 720, q: 'hd720' },  // 720p (o máximo)
+    { w: 854, h: 480, q: 'large' },   // 480p
     { w: 640, h: 360, q: 'medium' },  // 360p
     { w: 426, h: 240, q: 'small' }    // 240p (internet bem ruim)
   ];
@@ -51,7 +52,7 @@
   }
   addEventListener('resize', tamanho);
   tamanho();
-  // vigia a internet: travou (carregando) muitas vezes → desce; 3 minutos liso → sobe um degrau (até 480p)
+  // vigia a internet: travou (carregando) muitas vezes → desce; 3 minutos liso → sobe um degrau (até 720p)
   function vigiaTravada(estado) {
     var agora = Date.now();
     if (estado === 3 && !priming) { travouEm = travouEm || agora; travadas.push(agora); travadas = travadas.filter(function (t) { return agora - t < 30000; });
