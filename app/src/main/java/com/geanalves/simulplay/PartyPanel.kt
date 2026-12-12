@@ -145,7 +145,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val w = if (partyOn) idleWifiData else ""
         val link = if (partyOn && idleQrData.isNotEmpty()) qrUrl else ""
         val theme = if (partyOn) webTheme else ""
-        return "setQr('$q');setWifi('$w', ${JSONObject.quote(wifiName.text.toString())});setLink(${JSONObject.quote(link)});setTheme('$theme');"
+        return "setQr('$q');setWifi('$w', ${JSONObject.quote("Aponte a câmera e conecte")});setLink(${JSONObject.quote(link)});setTheme('$theme');"
     }
     private val rCornerStep = TextView(ctx)
     private var cornerStep = -1
@@ -885,7 +885,12 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         // cartãozinho do canto: o passo a passo vai trocando (3 s cada)
         val st = if (showWifi) 9 else ((System.currentTimeMillis() / 3_000) % 3).toInt()
         if (st != cornerStep) {
-            val txt = if (showWifi) "📶 Primeiro entre\nno Wi-Fi: ${wifiName.text}" else CORNER_STEPS[st]
+            // Wi-Fi: sem mostrar o nome da rede, só "Wi-Fi" bem grande (o QR já conecta)
+            val txt: CharSequence = if (showWifi) android.text.SpannableStringBuilder().apply {
+                append("📶 Wi-Fi"); setSpan(android.text.style.RelativeSizeSpan(1.9f), 0, length, 0)
+                setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#22D3EE")), 0, length, 0)
+                append("\nAponte a câmera")
+            } else CORNER_STEPS[st]
             val first = cornerStep < 0
             cornerStep = st
             if (first || !cornerOn) rCornerStep.text = txt
@@ -1220,8 +1225,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 qr.animate().cancel(); qr.alpha = 0f
                 qr.setImageBitmap(if (wifi) wifiBmp else qrPartyBmp)
                 qr.animate().alpha(1f).setDuration(350).start()
-                swapTitle.text = if (wifi) "📶  1. Entre no Wi-Fi" else "🎵  2. Peça sua música"
-                swapSub.text = if (wifi) wifiName.text else "Escolha e já começa na TV"
+                swapTitle.text = if (wifi) "📶  Wi-Fi" else "🎵  2. Peça sua música"
+                swapSub.text = if (wifi) "Aponte a câmera e conecte" else "Escolha e já começa na TV"
                 swapDots.text = if (wifi) "●  ○" else "○  ●"
                 swapDots.setTextColor(Color.parseColor(if (wifi) "#22D3EE" else "#F0ABFC"))
                 qrCard.background = round(th.panel, 16, Color.parseColor(if (wifi) "#22D3EE" else "#F0ABFC"))
