@@ -99,6 +99,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     private val rCorner = LinearLayout(ctx)
     private val rCornerQr = ImageView(ctx)
     private var cornerOn = false
+    private val rCornerTitle = TextView(ctx)
     // aviso de pedido novo: cartão com a capa que entra pela direita, lá em cima
     private val req = LinearLayout(ctx)
     private val reqCover = FrameLayout(ctx)
@@ -108,6 +109,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     private val carCol = LinearLayout(ctx)
     private val carRows = ArrayList<TextView>()
     private var carIdx = -1
+    private val carOne = TextView(ctx)
     private fun carBase() = (dp(QR_DP + 8) - dp(ROW_DP)) / 2f - dp(ROW_DP)
     private var rPos = 0L; private var rDur = 0L; private var rAt = 0L; private var rPlaying = false
     private var rNextKey = ""
@@ -274,8 +276,12 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             carRows += tv
             carCol.addView(tv, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(ROW_DP)))
         }
-        carBox.addView(carCol, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(ROW_DP * 4)))
-        carCol.translationY = carBase()
+        // uma frase de cada vez, grande, no meio do espaço ao lado do QR
+        carOne.typeface = Typeface.DEFAULT_BOLD; carOne.letterSpacing = 0.03f; carOne.maxLines = 3
+        carOne.ellipsize = TextUtils.TruncateAt.END; carOne.gravity = Gravity.CENTER_VERTICAL
+        carOne.setShadowLayer(dp(4).toFloat(), 0f, 0f, Color.BLACK); styleRow(carOne, true); carOne.textSize = 15f
+        (carOne.parent as? android.view.ViewGroup)?.removeView(carOne)
+        carBox.addView(carOne, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         carIdx = -1
         qrCol.addView(carBox, LinearLayout.LayoutParams(dp(200), dp(QR_DP + 8)).apply { leftMargin = dp(12) })
         rRow.addView(qrCol)
@@ -345,7 +351,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         })
         rCorner.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0)
-            addView(text("🎵 Peça a sua", 12f, Color.WHITE, true))
+            addView(rCornerTitle.apply { text = "🎵 Peça a sua"; textSize = 12f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+                (parent as? android.view.ViewGroup)?.removeView(this) })
             (rCornerStep.parent as? android.view.ViewGroup)?.removeView(rCornerStep)
             rCornerStep.textSize = 10f; rCornerStep.setTextColor(Color.parseColor("#FDE68A")); rCornerStep.typeface = Typeface.DEFAULT_BOLD
             rCornerStep.maxLines = 2; rCornerStep.setPadding(0, dp(3), 0, 0)
@@ -902,6 +909,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             } else CORNER_STEPS[st]
             val first = cornerStep < 0
             cornerStep = st
+            // no QR do Wi-Fi não tem "Peça a sua" (isso é só no QR da música)
+            rCornerTitle.visibility = if (showWifi) View.GONE else View.VISIBLE
             if (first || !cornerOn) rCornerStep.text = txt
             else rCornerStep.animate().alpha(0f).translationY(-dp(8).toFloat()).setDuration(220).withEndAction {
                 rCornerStep.text = txt; rCornerStep.translationY = dp(8).toFloat()
@@ -913,13 +922,14 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         if (idx == carIdx || carRows.size < 4) return
         val first = carIdx < 0 || !radioShown
         carIdx = idx
-        if (first) { fillCar(idx); carCol.translationY = carBase(); return }
-        carCol.animate().cancel()
-        // destaca a que está subindo pro meio enquanto anda
-        styleRow(carRows[2], true)
-        carCol.animate().translationY(carBase() - dp(ROW_DP)).setDuration(550)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
-            .withEndAction { fillCar(idx); carCol.translationY = carBase() }.start()
+        if (first) { carOne.text = PHRASES[idx]; carOne.alpha = 1f; carOne.translationY = 0f; return }
+        // a frase sai subindo e a próxima entra de baixo (só uma na tela)
+        carOne.animate().cancel()
+        carOne.animate().alpha(0f).translationY(-dp(14).toFloat()).setDuration(260).withEndAction {
+            carOne.text = PHRASES[idx]; carOne.translationY = dp(14).toFloat()
+            carOne.animate().alpha(1f).translationY(0f).setDuration(320)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        }.start()
     }
 
     private fun fillCar(idx: Int) {
