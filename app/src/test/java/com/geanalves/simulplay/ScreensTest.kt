@@ -64,5 +64,15 @@ class ScreensTest {
             a.onMessage(party(3 + st.length)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
             shot(root, "tv_6_estilo_$st")
         }
+        // com vídeo passando: lista de ingressos, anúncio de pedido no meio e depois a lista
+        val pp = MainActivity::class.java.getDeclaredField("party").apply { isAccessible = true }.get(a) as PartyPanel
+        pp.setVideo(true)
+        a.onMessage(party(20)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1500))
+        shot(root, "tv_7_ingressos")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16000))
+        a.onMessage(party(21)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900))
+        shot(root, "tv_8_anuncio_pedido")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(7000))
+        shot(root, "tv_9_lista_depois")
     }
 }

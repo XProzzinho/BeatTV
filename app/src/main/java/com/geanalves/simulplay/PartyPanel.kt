@@ -384,13 +384,113 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         (fila.parent as? android.view.ViewGroup)?.removeView(fila)
         fila.orientation = LinearLayout.VERTICAL
         fila.visibility = View.GONE
-        addView(fila, LayoutParams(dp(330), LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+        addView(fila, LayoutParams(dp(380), LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
             topMargin = dp(24); rightMargin = dp(20)
         })
     }
 
+    // ---------------------------------------------------------------- INGRESSOS: anúncio no meio + lista
+
+    private var centro: LinearLayout? = null
+    private var filaAt = 0L                        // quando a lista apareceu pela última vez
+    private val FILA_CADA = 40L * 60_000L          // a lista aparece de 40 em 40 minutos…
+    private val FILA_FICA = 15_000L                // …e fica 15 segundos
+
+    /** cor mais clara (pra o degradê do canhoto do ingresso) */
+    private fun clara(c: Int, f: Float = 0.38f) = Color.rgb(
+        (Color.red(c) + (255 - Color.red(c)) * f).toInt(), (Color.green(c) + (255 - Color.green(c)) * f).toInt(), (Color.blue(c) + (255 - Color.blue(c)) * f).toInt())
+
+    /** risquinho pontilhado entre o ingresso e o canhoto */
+    private inner class Picote(c: android.content.Context) : View(c) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#CBD5E1"); strokeWidth = d * 2 }
+        override fun onDraw(cv: android.graphics.Canvas) { var y = 0f; val x = width / 2f; while (y < height) { cv.drawLine(x, y, x, y + d * 5, p); y += d * 10 } }
+    }
+
+    /** "Netto Brito - MEGA HAIR (Ao Vivo)" -> artista "Netto Brito" */
+    private fun artista(t: String): String {
+        val c = t.replace(Regex("""\s*[\(\[][^\)\]]*[\)\]]"""), "").replace(Regex("""\s*\|.*$"""), "").trim()
+        return if (c.contains(" - ")) c.substringBefore(" - ").trim() else ""
+    }
+
+    /** um ingresso: à esquerda a música (fundo claro), à direita o canhoto colorido "PEDIDO POR FULANO" */
+    private fun ingresso(title: String, sub: String, by: String, kicker: String, grande: Boolean, now: Boolean): View {
+        val (ini, cor) = avatarFor(by)
+        val nome = when {
+            by.isBlank() -> "ALGUÉM"
+            by.startsWith("DJ") || by.contains("automátic") -> "DJ AUTOMÁTICO"
+            else -> by.trim().substringBefore(' ').uppercase()
+        }
+        val r = if (grande) 22 else 14
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; elevation = dp(6).toFloat() }
+        val esq = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.WHITE, Color.parseColor("#F1F5FF"))).apply {
+                cornerRadii = floatArrayOf(dp(r).toFloat(), dp(r).toFloat(), 0f, 0f, 0f, 0f, dp(r).toFloat(), dp(r).toFloat())
+            }
+            setPadding(dp(if (grande) 22 else 14), dp(if (grande) 18 else 9), dp(10), dp(if (grande) 18 else 9))
+        }
+        esq.addView(text(kicker, if (grande) 12f else 9.5f, cor, true).apply { letterSpacing = 0.18f })
+        esq.addView(text(title, if (grande) 28f else (if (now) 17f else 15f), Color.parseColor("#0B1230"), true).apply {
+            maxLines = if (grande) 2 else 1; ellipsize = TextUtils.TruncateAt.END
+        })
+        if (sub.isNotBlank()) esq.addView(text(sub, if (grande) 14f else 11f, Color.parseColor("#64748B"), false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        row.addView(esq, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        row.addView(Picote(context).apply { setBackgroundColor(Color.parseColor("#F1F5FF")) }, LinearLayout.LayoutParams(dp(4), LayoutParams.MATCH_PARENT))
+        val dir = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(cor, clara(cor))).apply {
+                cornerRadii = floatArrayOf(0f, 0f, dp(r).toFloat(), dp(r).toFloat(), dp(r).toFloat(), dp(r).toFloat(), 0f, 0f)
+            }
+            setPadding(dp(8), dp(if (grande) 14 else 7), dp(8), dp(if (grande) 14 else 7))
+        }
+        val av = if (grande) 64 else (if (now) 36 else 30)
+        dir.addView(TextView(context).apply {
+            text = ini; gravity = Gravity.CENTER; textSize = if (grande) 24f else 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor); setStroke(dp(2), Color.WHITE) }
+        }, LinearLayout.LayoutParams(dp(av), dp(av)))
+        dir.addView(text("PEDIDO POR\n$nome", if (grande) 15f else 9f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER; rotation = -6f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            background = GradientDrawable().apply { cornerRadius = dp(6).toFloat(); setStroke(dp(if (grande) 2 else 1), Color.WHITE) }
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+        }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 8 else 4) })
+        row.addView(dir, LinearLayout.LayoutParams(dp(if (grande) 190 else 96), LayoutParams.MATCH_PARENT))
+        if (now && !grande) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(2), cor) }
+        return row
+    }
+
+    /** pedido novo: o ingresso aparece GRANDE no meio da tela (música e quem pediu), depois entra a lista */
+    private fun anunciaPedido(nw: JSONObject, j: JSONObject) {
+        val by = nw.optString("by").ifBlank { "alguém" }
+        val now = nw.optBoolean("now")
+        val t = nw.optString("title")
+        removeCallbacks(hideReq); removeCallbacks(hideFila); removeCallbacks(fimAnuncio); hideFilaNow()
+        req.visibility = View.GONE
+        centro?.let { removeView(it) }
+        val c = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        c.addView(text(if (now) "🎟️  TOCANDO AGORA" else "🎟️  NOVO PEDIDO NA FILA", 16f, Color.WHITE, true).apply {
+            letterSpacing = 0.15f; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(0, 0, 0, dp(10))
+        })
+        val quando = if (now) "começa agora" else "toca em ${fmt(nw.optLong("in"))}"
+        c.addView(ingresso(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), by,
+            "♪ PEDIDO DE ${by.uppercase()}", true, now), LinearLayout.LayoutParams(dp(560), LayoutParams.WRAP_CONTENT))
+        centro = c
+        addView(c, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        c.alpha = 0f; c.scaleX = 0.7f; c.scaleY = 0.7f
+        c.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450).setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
+        pendente = j
+        postDelayed(fimAnuncio, 6_000)
+    }
+    private var pendente: JSONObject? = null
+    private val fimAnuncio = Runnable {
+        val c = centro
+        c?.animate()?.alpha(0f)?.scaleX(0.85f)?.scaleY(0.85f)?.setDuration(350)?.withEndAction { removeView(c); if (centro === c) centro = null }?.start()
+        // depois do anúncio, a lista de ingressos aparece por 15 s
+        (last ?: pendente)?.let { mostraFila(it) }
+    }
+
     /** pedido novo: o cartão entra pela direita, fica 7 s e sai (não mexe no vídeo) */
     private fun showRequest(nw: JSONObject, j: JSONObject) {
+        if (videoOn) { anunciaPedido(nw, j); return }
         val by = nw.optString("by").ifBlank { "alguém" }
         val idx = nw.optInt("idx", -1)
         val item = j.optJSONArray("items")?.optJSONObject(idx)
@@ -465,22 +565,34 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         return row
     }
 
-    /** começo de cada música: a fila entra na lateral (quem pediu e qual música), fica 8 s e sai */
+    /** com vídeo passando: a lista de ingressos aparece de 40 em 40 minutos (e depois de cada pedido novo) */
     private fun maybeShowFila(j: JSONObject) {
+        if (j.optJSONObject("now") == null || !videoOn || idle || centro != null) return
+        val agora = android.os.SystemClock.elapsedRealtime()
+        if (filaAt != 0L && agora - filaAt < FILA_CADA) return
+        mostraFila(j)
+    }
+
+    /** INGRESSOS DA FILA: a que está tocando ("agora no palco") e as próximas, cada uma com "pedido por" */
+    private fun mostraFila(j: JSONObject) {
         val now = j.optJSONObject("now") ?: return
-        val key = now.optString("title") + "|" + now.optString("by")
-        if (key == filaKey || !videoOn || idle) return // só marca como mostrada quando aparece de verdade
-        filaKey = key
+        if (!videoOn || idle) return
+        filaAt = android.os.SystemClock.elapsedRealtime()
         fila.removeAllViews()
-        fila.addView(text("🎶  FILA DA FESTA", 14f, Color.WHITE, true).apply {
-            letterSpacing = 0.08f; setShadowLayer(dp(4).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(dp(6), 0, 0, dp(8))
+        fila.addView(text("🎟️  INGRESSOS DA FILA", 14f, Color.WHITE, true).apply {
+            letterSpacing = 0.12f; setShadowLayer(dp(4).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(dp(4), 0, 0, dp(8))
         })
         val rows = ArrayList<View>()
-        rows += filaRow(songName(now.optString("title")), now.optString("by"), true)
+        val tn = now.optString("title")
+        rows += ingresso(songName(tn), artista(tn), now.optString("by"), "▶ AGORA NO PALCO", false, true)
         val items = j.optJSONArray("items")
-        for (k in 0 until minOf(5, items?.length() ?: 0)) items!!.optJSONObject(k)?.let { rows += filaRow(songName(it.optString("title")), it.optString("by"), false) }
+        for (k in 0 until minOf(4, items?.length() ?: 0)) items!!.optJSONObject(k)?.let {
+            val t = it.optString("title")
+            val dest = k == newIdx && android.os.SystemClock.elapsedRealtime() < forceUntil
+            rows += ingresso(songName(t), listOf(artista(t), "em ${fmt(it.optLong("in"))}").filter { x -> x.isNotBlank() }.joinToString(" · "),
+                it.optString("by"), (if (dest) "★ NOVO · " else "") + "Nº " + String.format("%02d", k + 1), false, dest)
+        }
         rows.forEach { fila.addView(it, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }) }
-        // aviso de pedido novo e a fila ficam no mesmo canto: a fila tem a vez
         removeCallbacks(hideReq); req.animate().cancel(); req.visibility = View.GONE
         fila.animate().cancel(); fila.alpha = 1f
         fila.visibility = View.VISIBLE
@@ -489,7 +601,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             r.animate().alpha(1f).translationX(0f).setStartDelay(150L + i * 120L).setDuration(380)
                 .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
-        removeCallbacks(hideFila); postDelayed(hideFila, 8_000)
+        removeCallbacks(hideFila); postDelayed(hideFila, FILA_FICA)
     }
 
     private val hideReq = Runnable {
