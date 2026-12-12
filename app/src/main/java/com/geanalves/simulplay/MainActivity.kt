@@ -919,10 +919,17 @@ class MainActivity : Activity(), Link.Listener {
     // ------------------------------------------------------------------ conexão
 
     override fun onSearching() {
-        statusText.text = "Procurando o BeatPlay no Wi-Fi…\nAbra o BeatPlay no celular (mesma rede)."
+        val ip = meuIp()
+        statusText.text = "Procurando o BeatPlay no Wi-Fi…\nAbra o BeatPlay no celular (mesma rede)." +
+            (if (ip != null) "\nEsta TV na rede: $ip" else "\nEsta TV está sem Wi-Fi")
         titleText.text = ""
         updateOverlay()
     }
+
+    private fun meuIp(): String? = try {
+        java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList() }.firstOrNull { it is java.net.Inet4Address && it.isSiteLocalAddress }?.hostAddress
+    } catch (_: Exception) { null }
 
     override fun onConnected(phoneName: String, host: String) {
         this.phoneName = phoneName
