@@ -351,7 +351,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         })
         rCorner.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0)
-            addView(rCornerTitle.apply { text = "🎵 Peça a sua"; textSize = 12f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            addView(rCornerTitle.apply { textSize = 12f; text = Icones.musica(context, textSize, " Peça a sua"); setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
                 (parent as? android.view.ViewGroup)?.removeView(this) })
             (rCornerStep.parent as? android.view.ViewGroup)?.removeView(rCornerStep)
             rCornerStep.textSize = 10f; rCornerStep.setTextColor(Color.parseColor("#FDE68A")); rCornerStep.typeface = Typeface.DEFAULT_BOLD
@@ -1244,7 +1244,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 qr.animate().cancel(); qr.alpha = 0f
                 qr.setImageBitmap(if (wifi) wifiBmp else qrPartyBmp)
                 qr.animate().alpha(1f).setDuration(350).start()
-                swapTitle.text = if (wifi) android.text.SpannableStringBuilder(wifiIcone(swapTitle.textSize * 1.3f)).append("  Wi-Fi") else "🎵  2. Peça sua música"
+                swapTitle.text = if (wifi) android.text.SpannableStringBuilder(wifiIcone(swapTitle.textSize * 1.3f)).append("  Wi-Fi") else Icones.musica(context, swapTitle.textSize, "  2. Peça sua música")
                 swapSub.text = if (wifi) "Aponte a câmera e conecte" else "Escolha e já começa na TV"
                 swapDots.text = if (wifi) "●  ○" else "○  ●"
                 swapDots.setTextColor(Color.parseColor(if (wifi) "#22D3EE" else "#F0ABFC"))
@@ -1323,9 +1323,9 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val r = (hole + 0.5f) * cell
         val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         c.drawRoundRect(android.graphics.RectF(size / 2f - r, size / 2f - r, size / 2f + r, size / 2f + r), r * 0.4f, r * 0.4f, bg)
-        if (icon == "📶") {
-            // símbolo do Wi-Fi (desenho azul) no meio do QR
-            val d = context.getDrawable(R.drawable.wifi_ico)!!
+        if (icon == "📶" || icon == "🎵") {
+            // símbolo azul (Wi-Fi ou música) no meio do QR
+            val d = context.getDrawable(if (icon == "📶") R.drawable.wifi_ico else R.drawable.musica_ico)!!
             val ir = (r * 0.8f).toInt()
             d.setBounds((size / 2f - ir).toInt(), (size / 2f - ir).toInt(), (size / 2f + ir).toInt(), (size / 2f + ir).toInt()); d.draw(c)
         } else {

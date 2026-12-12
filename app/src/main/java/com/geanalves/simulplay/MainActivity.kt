@@ -279,8 +279,7 @@ class MainActivity : Activity(), Link.Listener {
         }
         mcol.addView(musicTitle, LinearLayout.LayoutParams(px(760), LinearLayout.LayoutParams.WRAP_CONTENT))
         mcol.addView(TextView(this).apply {
-            text = "🎵  Modo só música  ·  aperte ☰ no controle pra ver o vídeo"
-            textSize = 15f; setTextColor(Color.parseColor("#C4B5FD")); gravity = Gravity.CENTER; setPadding(0, px(12), 0, 0)
+            textSize = 15f; text = Icones.musica(context, textSize, "  Modo só música  ·  aperte ☰ no controle pra ver o vídeo"); setTextColor(Color.parseColor("#C4B5FD")); gravity = Gravity.CENTER; setPadding(0, px(12), 0, 0)
         })
         musicView.addView(mcol, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         root.addView(musicView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -541,7 +540,7 @@ class MainActivity : Activity(), Link.Listener {
         if (mirrorOn && mirrorSurfaceReady) mirror.start(h, mirrorView.holder.surface)
     }
 
-    private fun showOsd(text: String) {
+    private fun showOsd(text: CharSequence) {
         osd.text = text
         osd.animate().cancel()
         osd.animate().alpha(1f).setDuration(150).withEndAction {
@@ -767,7 +766,7 @@ class MainActivity : Activity(), Link.Listener {
             !(updateBar.visibility == View.VISIBLE && updateBtn.hasFocus())) {
             if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
                 setMusicMode(!musicMode)
-                showOsd(if (musicMode) "🎵  Só música (vídeo escondido)" else "🎬  Vídeo de volta")
+                showOsd(if (musicMode) Icones.musica(this, osd.textSize, "  Só música (vídeo escondido)") else "🎬  Vídeo de volta")
             }
             return true
         }

@@ -162,7 +162,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:Roboto,Arial,sans-s
 </style></head><body>
 <div id="tbox"></div>
 <div id="stage">
- <h1>🎵 Peça sua música <span>aqui na TV!</span></h1>
+ <h1><img src="musica.png" style="height:1em;width:1em;vertical-align:-0.12em"> Peça sua música <span>aqui na TV!</span></h1>
  <div class="sub">Sem fila no DJ: escaneie, escolha e ela toca</div>
  <div class="row">
   <div class="col" id="wifi">
@@ -170,7 +170,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:Roboto,Arial,sans-s
    <div class="cap"><span style="font-size:1.7em;color:#22D3EE"><img src="wifi.png" style="height:1em;width:1em;vertical-align:-0.12em"> Wi-Fi</span><small id="wname"></small></div>
   </div>
   <div class="col">
-   <div class="qr" id="qbox"><img id="qimg" src="" alt=""><i>🎵</i><div class="noqr" id="noqr">Abra o BeatPlay no celular e ligue o Modo festa 🎉</div></div>
+   <div class="qr" id="qbox"><img id="qimg" src="" alt=""><i><img src="musica.png" style="height:1em;width:1em;vertical-align:-0.12em"></i><div class="noqr" id="noqr">Abra o BeatPlay no celular e ligue o Modo festa 🎉</div></div>
    <div class="lnk" id="lnk">🔗 ou digite no navegador: <b id="lnkTxt"></b></div>
   </div>
   <div class="steps">
@@ -196,7 +196,7 @@ function setWifi(u,n){lastWifi=u||'';lastWifiName=n||'';var tw=document.getEleme
 function setLink(u){if(!u){$('lnk').style.display='none';return}$('lnkTxt').textContent=u.replace(/^https?:\/\//,'');$('lnk').style.display='block'}
 function setStatus(t){$('foot').textContent=t;var f=document.getElementById('tfoot');if(f)f.textContent=t}
 // ---------------- temas de festa (escolhidos no BeatPlay): só o QR, bem animados
-var TQ='<img class="qrsrc2" src=""><i>🎵</i>';
+var TQ='<img class="qrsrc2" src=""><i><img src="musica.png" style="height:1em;width:1em;vertical-align:-0.12em"></i>';
 var STEPS='📷 Aponte a câmera no QR<br>🔎 Procure sua música<br>📺 Ela toca aqui na TV';
 function rep(n,f){var h='';for(var i=0;i<n;i++)h+=f(i);return h}
 var THEMES={
