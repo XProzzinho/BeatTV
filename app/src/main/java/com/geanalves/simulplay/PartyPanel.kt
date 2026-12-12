@@ -415,7 +415,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** um ingresso: à esquerda a música (fundo claro), à direita o canhoto colorido "PEDIDO POR FULANO" */
-    private fun ingresso(title: String, sub: String, by: String, kicker: String, grande: Boolean, now: Boolean): View {
+    private fun ingresso(title: String, sub: String, by: String, kicker: String, grande: Boolean, now: Boolean, likes: Int = 0, curtida: Boolean = false): View {
         val (ini, cor) = avatarFor(by)
         val nome = when {
             by.isBlank() -> "ALGUÉM"
@@ -431,7 +431,15 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             }
             setPadding(dp(if (grande) 22 else 14), dp(if (grande) 18 else 9), dp(10), dp(if (grande) 18 else 9))
         }
-        esq.addView(text(kicker, if (grande) 12f else 9.5f, cor, true).apply { letterSpacing = 0.18f })
+        val topo = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topo.addView(text(kicker, if (grande) 12f else 9.5f, cor, true).apply { letterSpacing = 0.18f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+            LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        if (likes > 0 && !grande) topo.addView(text("👍 $likes", if (curtida) 11f else 10f, if (curtida) Color.WHITE else Color.parseColor("#0B1230"), true).apply {
+            tag = "likes"
+            background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(if (curtida) Color.parseColor("#EC4899") else Color.parseColor("#E2E8F0")) }
+            setPadding(dp(7), dp(1), dp(7), dp(1))
+        })
+        esq.addView(topo, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         esq.addView(text(title, if (grande) 28f else (if (now) 17f else 15f), Color.parseColor("#0B1230"), true).apply {
             maxLines = if (grande) 2 else 1; ellipsize = TextUtils.TruncateAt.END
         })
@@ -456,7 +464,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             setPadding(dp(6), dp(2), dp(6), dp(2))
         }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 8 else 4) })
         row.addView(dir, LinearLayout.LayoutParams(dp(if (grande) 190 else 96), LayoutParams.MATCH_PARENT))
-        if (now && !grande) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(2), cor) }
+        if (curtida) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(3), Color.parseColor("#EC4899")) }
+        else if (now && !grande) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(2), cor) }
         return row
     }
 
@@ -483,6 +492,58 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         // pra onde o ingresso vai voar: a linha dele na lista (0 = tocando agora, 1.. = Nº 01..)
         alvoLinha = if (now) 0 else nw.optInt("idx", -1).let { if (it in 0..3) it + 1 else -1 }
         postDelayed(fimAnuncio, 6_000)
+    }
+    private var lastLike = -1
+
+    /** alguém curtiu: a lista abre com a faixa "FULANO CURTIU" no topo e joinhas sobem da música até ela */
+    private fun anunciaCurtida(lk: JSONObject, j: JSONObject) {
+        if (!videoOn || idle || centro != null || j.optJSONObject("now") == null) return
+        val quem = lk.optString("by").ifBlank { "Alguém" }
+        val t = lk.optString("title")
+        val idx = lk.optInt("idx", -1)
+        val linha = if (lk.optBoolean("now")) 0 else if (idx in 0..3) idx + 1 else -1
+        val onde = when { linha == 0 -> "agora no palco"; idx >= 0 -> "Nº " + String.format("%02d", idx + 1) + " da fila"; else -> "" }
+        val (ini, cor) = avatarFor(quem)
+        val faixa = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; elevation = dp(8).toFloat()
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#EC4899"), Color.parseColor("#9333EA"))).apply { cornerRadius = dp(16).toFloat() }
+            setPadding(dp(12), dp(10), dp(14), dp(10))
+        }
+        faixa.addView(TextView(context).apply {
+            text = ini; gravity = Gravity.CENTER; textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor); setStroke(dp(3), Color.WHITE) }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val txt = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(6), 0) }
+        txt.addView(text(quem.trim().substringBefore(' ').uppercase() + " CURTIU", 17f, Color.WHITE, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        txt.addView(text(listOf(songName(t), onde).filter { it.isNotBlank() }.joinToString(" · "), 12f, Color.parseColor("#FCE7F3"), false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        faixa.addView(txt, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        val joia = text("👍", 30f, Color.WHITE, false)
+        faixa.addView(joia)
+        removeCallbacks(hideReq); removeCallbacks(hideFila); req.visibility = View.GONE
+        mostraFila(j, -1, linha, faixa)
+        faixa.alpha = 0f; faixa.scaleX = 0.6f; faixa.scaleY = 0.6f
+        faixa.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
+        joia.postDelayed({ joia.animate().rotation(-18f).scaleX(1.35f).scaleY(1.35f).setDuration(220).withEndAction {
+            joia.animate().rotation(0f).scaleX(1f).scaleY(1f).setDuration(260).start() }.start() }, 450)
+        val destino = filaRows.getOrNull(linha) ?: return
+        // joinhas sobem da música curtida até a faixa
+        postDelayed({
+            if (destino.width == 0 || faixa.width == 0) return@postDelayed
+            val me = IntArray(2); val a = IntArray(2); val b = IntArray(2)
+            getLocationInWindow(me); destino.getLocationInWindow(a); faixa.getLocationInWindow(b)
+            for (n in 0 until 6) {
+                val v = text("👍", (18 + (n % 3) * 5).toFloat(), Color.WHITE, false)
+                addView(v, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                val x0 = (a[0] - me[0] + destino.width * (0.55f + 0.08f * (n % 4))); val y0 = (a[1] - me[1]).toFloat()
+                v.x = x0; v.y = y0; v.alpha = 0f
+                v.animate().setStartDelay(n * 140L).alpha(1f).x(x0 + (if (n % 2 == 0) -1 else 1) * dp(18)).y((b[1] - me[1] + faixa.height / 2).toFloat())
+                    .scaleX(1.3f).scaleY(1.3f).setDuration(900).setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .withEndAction { v.animate().alpha(0f).setDuration(250).withEndAction { removeView(v) }.start() }.start()
+            }
+            destino.scaleX = 1.06f; destino.scaleY = 1.06f
+            destino.animate().scaleX(1f).scaleY(1f).setDuration(300).start()
+            destino.findViewWithTag<View>("likes")?.let { bd -> bd.scaleX = 1.6f; bd.scaleY = 1.6f; bd.animate().scaleX(1f).scaleY(1f).setDuration(500).setInterpolator(android.view.animation.OvershootInterpolator(2f)).start() }
+        }, 750)
     }
     private var pendente: JSONObject? = null
     private var alvoLinha = -1
@@ -609,7 +670,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** INGRESSOS DA FILA: a que está tocando ("agora no palco") e as próximas, cada uma com "pedido por" */
-    private fun mostraFila(j: JSONObject, esconde: Int = -1) {
+    private fun mostraFila(j: JSONObject, esconde: Int = -1, curtida: Int = -1, faixa: View? = null) {
         val now = j.optJSONObject("now") ?: return
         if (!videoOn || idle) return
         filaAt = android.os.SystemClock.elapsedRealtime()
@@ -617,15 +678,17 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         fila.addView(text("🎟️  INGRESSOS DA FILA", 14f, Color.WHITE, true).apply {
             letterSpacing = 0.12f; setShadowLayer(dp(4).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(dp(4), 0, 0, dp(8))
         })
+        if (faixa != null) fila.addView(faixa, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(26) })
         val rows = ArrayList<View>()
         val tn = now.optString("title")
-        rows += ingresso(songName(tn), artista(tn), now.optString("by"), "▶ AGORA NO PALCO", false, true)
+        rows += ingresso(songName(tn), artista(tn), now.optString("by"), "▶ AGORA NO PALCO", false, true, now.optInt("likes"), curtida == 0)
         val items = j.optJSONArray("items")
         for (k in 0 until minOf(4, items?.length() ?: 0)) items!!.optJSONObject(k)?.let {
             val t = it.optString("title")
             val dest = k == newIdx && android.os.SystemClock.elapsedRealtime() < forceUntil
             rows += ingresso(songName(t), listOf(artista(t), "em ${fmt(it.optLong("in"))}").filter { x -> x.isNotBlank() }.joinToString(" · "),
-                it.optString("by"), (if (dest) "★ NOVO · " else "") + "Nº " + String.format("%02d", k + 1), false, dest)
+                it.optString("by"), (if (dest) "★ NOVO · " else "") + "Nº " + String.format("%02d", k + 1), false, dest,
+                it.optInt("likes"), curtida == k + 1)
         }
         rows.forEach { fila.addView(it, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }) }
         removeCallbacks(hideReq); req.animate().cancel(); req.visibility = View.GONE
@@ -929,6 +992,12 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 applyCycle(true)
             }
         } else if (nw != null) newIdx = nw.optInt("idx", -1)
+        val lk = j.optJSONObject("like")
+        if (lk != null && lk.optInt("seq") != lastLike) {
+            val first = lastLike == -1
+            lastLike = lk.optInt("seq")
+            if (!first) anunciaCurtida(lk, j)
+        }
         val now = j.optJSONObject("now")
         if (now != null) {
             pill.visibility = View.VISIBLE

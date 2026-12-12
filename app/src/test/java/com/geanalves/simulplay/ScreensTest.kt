@@ -80,5 +80,13 @@ class ScreensTest {
         shot(root, "tv_8b_voando")
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2000))
         shot(root, "tv_9_lista_depois")
+        // curtida: a lista abre com a faixa "LUCAS CURTIU"
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16000))
+        items.getJSONObject(0).put("likes", 3); items.getJSONObject(2).put("likes", 1)
+        fun curtiu(seq: Int) = party(21).put("like", JSONObject().put("seq", seq).put("by", "Lucas").put("title", "Ai Se Eu Te Pego").put("idx", 0).put("now", false).put("likes", 3))
+        a.onMessage(curtiu(1)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
+        pp.setVideo(true)
+        a.onMessage(curtiu(2)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1300))
+        shot(root, "tv_10_curtiu")
     }
 }
