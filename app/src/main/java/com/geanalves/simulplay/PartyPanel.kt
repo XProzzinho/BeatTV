@@ -906,7 +906,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 append(wifiIcone(rCornerStep.textSize * 1.9f)); append(" Wi-Fi"); setSpan(android.text.style.RelativeSizeSpan(1.9f), 0, length, 0)
                 setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#22D3EE")), 0, length, 0)
                 append("\nAponte a câmera")
-            } else CORNER_STEPS[st]
+            } else Icones.troca(context, CORNER_STEPS[st], rCornerStep.textSize)
             val first = cornerStep < 0
             cornerStep = st
             // no QR do Wi-Fi não tem "Peça a sua" (isso é só no QR da música)

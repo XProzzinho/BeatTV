@@ -901,7 +901,7 @@ class MainActivity : Activity(), Link.Listener {
     private fun pushHome() {
         val w = homeWeb ?: return
         val st = statusText.text.toString().substringBefore('\n')
-        w.evaluateJavascript(party.homeJs() + "setStatus(${JSONObject.quote("📺 $myName  ·  $st")});", null)
+        w.evaluateJavascript(party.homeJs() + "setStatus(${JSONObject.quote("[TV] $myName  ·  $st")});", null)
     }
 
     private fun updateOverlay() {
