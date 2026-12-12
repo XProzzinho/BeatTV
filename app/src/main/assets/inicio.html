@@ -166,8 +166,8 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:Roboto,Arial,sans-s
  <div class="sub">Sem fila no DJ: escaneie, escolha e ela toca</div>
  <div class="row">
   <div class="col" id="wifi">
-   <div class="qr"><img id="wimg" src="" alt=""><i style="font-size:38px">📶</i></div>
-   <div class="cap"><span style="font-size:1.7em;color:#22D3EE">📶 Wi-Fi</span><small id="wname"></small></div>
+   <div class="qr"><img id="wimg" src="" alt=""><i style="font-size:38px"><img src="wifi.png" style="height:1em;width:1em;vertical-align:-0.12em"></i></div>
+   <div class="cap"><span style="font-size:1.7em;color:#22D3EE"><img src="wifi.png" style="height:1em;width:1em;vertical-align:-0.12em"> Wi-Fi</span><small id="wname"></small></div>
   </div>
   <div class="col">
    <div class="qr" id="qbox"><img id="qimg" src="" alt=""><i>🎵</i><div class="noqr" id="noqr">Abra o BeatPlay no celular e ligue o Modo festa 🎉</div></div>
@@ -233,7 +233,7 @@ function setTheme(k){
  var box=document.getElementById('tbox');
  if(!k){box.innerHTML='';box.style.display='none';document.getElementById('stage').style.display='block';document.body.style.background='';return}
  box.innerHTML='<div class="th on th'+(['balada','rodeio','verao','palco','disco'].indexOf(k)+1)+'" style="background:'+TBG[k]+'">'+THEMES[k]+
-  '<div class="twifi" id="twifi"><img id="twimg" src=""><div>📶 Wi-Fi da festa<small id="twname"></small></div></div>'+
+  '<div class="twifi" id="twifi"><img id="twimg" src=""><div><img src="wifi.png" style="height:1em;width:1em;vertical-align:-0.12em"> Wi-Fi da festa<small id="twname"></small></div></div>'+
   '<div class="tfoot" id="tfoot"></div><div class="tlogo">'+TLOGO[k]+'</div></div>';
  box.style.display='block';document.getElementById('stage').style.display='none';
  lastW=0;fit();setQr(lastQr);setWifi(lastWifi,lastWifiName);setStatus(document.getElementById('foot').textContent);

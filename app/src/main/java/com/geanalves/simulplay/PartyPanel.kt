@@ -495,6 +495,15 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     }
     private var lastLike = -1
 
+    /** o símbolo do Wi-Fi (azul) pequenininho, do tamanho do texto */
+    private fun wifiIcone(px: Float): CharSequence {
+        val d = context.getDrawable(R.drawable.wifi_ico) ?: return "📶"
+        d.setBounds(0, 0, px.toInt(), px.toInt())
+        return android.text.SpannableString("W").apply {
+            setSpan(android.text.style.ImageSpan(d, android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), 0, 1, 0)
+        }
+    }
+
     /** alguém curtiu: a lista abre com a faixa "FULANO CURTIU" no topo e joinhas sobem da música até ela */
     private fun anunciaCurtida(lk: JSONObject, j: JSONObject) {
         if (!videoOn || idle || centro != null || j.optJSONObject("now") == null) return
@@ -887,7 +896,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         if (st != cornerStep) {
             // Wi-Fi: sem mostrar o nome da rede, só "Wi-Fi" bem grande (o QR já conecta)
             val txt: CharSequence = if (showWifi) android.text.SpannableStringBuilder().apply {
-                append("📶 Wi-Fi"); setSpan(android.text.style.RelativeSizeSpan(1.9f), 0, length, 0)
+                append(wifiIcone(rCornerStep.textSize * 1.9f)); append(" Wi-Fi"); setSpan(android.text.style.RelativeSizeSpan(1.9f), 0, length, 0)
                 setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#22D3EE")), 0, length, 0)
                 append("\nAponte a câmera")
             } else CORNER_STEPS[st]
@@ -1225,7 +1234,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 qr.animate().cancel(); qr.alpha = 0f
                 qr.setImageBitmap(if (wifi) wifiBmp else qrPartyBmp)
                 qr.animate().alpha(1f).setDuration(350).start()
-                swapTitle.text = if (wifi) "📶  Wi-Fi" else "🎵  2. Peça sua música"
+                swapTitle.text = if (wifi) android.text.SpannableStringBuilder(wifiIcone(swapTitle.textSize * 1.3f)).append("  Wi-Fi") else "🎵  2. Peça sua música"
                 swapSub.text = if (wifi) "Aponte a câmera e conecte" else "Escolha e já começa na TV"
                 swapDots.text = if (wifi) "●  ○" else "○  ●"
                 swapDots.setTextColor(Color.parseColor(if (wifi) "#22D3EE" else "#F0ABFC"))
@@ -1304,9 +1313,16 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val r = (hole + 0.5f) * cell
         val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         c.drawRoundRect(android.graphics.RectF(size / 2f - r, size / 2f - r, size / 2f + r, size / 2f + r), r * 0.4f, r * 0.4f, bg)
-        val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = r * 1.15f; textAlign = android.graphics.Paint.Align.CENTER }
-        val fm = tp.fontMetrics
-        c.drawText(icon, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, tp)
+        if (icon == "📶") {
+            // símbolo do Wi-Fi (desenho azul) no meio do QR
+            val d = context.getDrawable(R.drawable.wifi_ico)!!
+            val ir = (r * 0.8f).toInt()
+            d.setBounds((size / 2f - ir).toInt(), (size / 2f - ir).toInt(), (size / 2f + ir).toInt(), (size / 2f + ir).toInt()); d.draw(c)
+        } else {
+            val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = r * 1.15f; textAlign = android.graphics.Paint.Align.CENTER }
+            val fm = tp.fontMetrics
+            c.drawText(icon, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, tp)
+        }
         return bmp
     }
 
