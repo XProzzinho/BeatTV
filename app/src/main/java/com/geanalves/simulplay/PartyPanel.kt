@@ -95,6 +95,9 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     private val fila = LinearLayout(ctx)
     private var filaKey = ""
     private val hideFila = Runnable { hideFilaNow() }
+    private var rKicker: TextView? = null       // "TOCANDO AGORA" (no anúncio vira "PRÓXIMA MÚSICA")
+    private var radioFora: FrameLayout? = null  // no anúncio da troca de música a barra vai pra cima dele
+    private var radioAte = 0L                   // depois do anúncio ela fica mais um pouco no vídeo
     private var radioOn = false      // tem música da festa tocando com vídeo
     private var radioShown = false   // a barra está na tela (aparece 10 s a cada minuto)
     // com a barra escondida o QR desce pro cartãozinho do canto de baixo
@@ -292,7 +295,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val info = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(6), 0, dp(16), 0) }
         val top = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(rEq, LinearLayout.LayoutParams(dp(20), dp(16)))
-        top.addView(text("TOCANDO AGORA", 11f, Color.parseColor("#A5F3FC"), true).apply { letterSpacing = 0.06f; setPadding(dp(8), 0, dp(10), 0) })
+        top.addView(text(if (radioFora != null) "PRÓXIMA MÚSICA" else "TOCANDO AGORA", 11f, Color.parseColor("#A5F3FC"), true).apply { letterSpacing = 0.06f; setPadding(dp(8), 0, dp(10), 0); rKicker = this })
         rBy.textSize = 11f; rBy.setTextColor(Color.parseColor("#CBD5E1")); rBy.maxLines = 1; rBy.ellipsize = TextUtils.TruncateAt.END
         top.addView(rBy)
         info.addView(top)
@@ -321,7 +324,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         rRow.addView(rNextCol, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         radio.addView(rRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         radio.visibility = if (radioShown) View.VISIBLE else View.GONE
-        addView(radio, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        if (radioFora == null) addView(radio, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
 
 
         // ranking da festa (em cima, à esquerda)
@@ -862,9 +865,32 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         rFill.requestLayout()
     }
 
+    /** anúncio da troca de música: a barra sobe pra cima dele (onde = o lugar dela no anúncio) e, quando ele sai, volta
+     *  pro vídeo sem sumir (onde = null) */
+    fun barraNoAnuncio(onde: FrameLayout?) {
+        if (onde === radioFora) return
+        radioFora = onde
+        (radio.parent as? android.view.ViewGroup)?.removeView(radio)
+        (onde ?: this).addView(radio, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        rKicker?.text = if (onde != null) "PRÓXIMA MÚSICA" else "TOCANDO AGORA"
+        if (onde == null) radioAte = android.os.SystemClock.elapsedRealtime() + 6_000
+        applyRadioShow()
+    }
+
+    /** a música que vai entrar, na hora (a festa só manda a lista nova daqui a pouco) */
+    fun vaiTocar(titulo: String) {
+        val j = last ?: return
+        val n = JSONObject(j.toString())
+        val fila = j.optJSONArray("items") ?: org.json.JSONArray()
+        val pulou = fila.optJSONObject(0)?.optString("title") == titulo
+        n.put("now", (if (pulou) JSONObject(fila.getJSONObject(0).toString()) else JSONObject()).put("title", titulo).put("pos", 0).put("dur", 0).put("playing", false))
+        if (pulou) n.put("items", org.json.JSONArray().also { a -> for (k in 1 until fila.length()) a.put(fila.get(k)) })
+        fillRadio(n)
+    }
+
     /** a barra fica escondida e aparece 10 s a cada minuto (no mesmo segundo em todas as TVs) */
     private fun applyRadioShow() {
-        val show = radioOn && (System.currentTimeMillis() / 1000) % 60 >= 50
+        val show = radioOn && (radioFora != null || android.os.SystemClock.elapsedRealtime() < radioAte || (System.currentTimeMillis() / 1000) % 60 >= 50)
         setCorner(radioOn && !show)
         if (show == radioShown) return
         radioShown = show
