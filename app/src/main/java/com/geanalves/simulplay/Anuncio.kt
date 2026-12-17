@@ -24,6 +24,11 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     private val rede = Executors.newSingleThreadExecutor()
     private val pasta = File(ctx.cacheDir, "anuncios").apply { mkdirs() }
     private val img = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+    private val fundo = View(ctx)
+    /** lugar da barra da próxima música, por cima do anúncio */
+    val barra = FrameLayout(ctx)
+    /** o anúncio saiu da tela */
+    var aoSair: (() -> Unit)? = null
     private var atual = ""
     private var limite = 0L
     private var minimo = 0L
@@ -31,9 +36,22 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     val naTela: Boolean get() = visibility == View.VISIBLE
 
     init {
-        setBackgroundColor(Color.BLACK)
+        setBackgroundColor(Color.rgb(8, 6, 20))   // a cor da barra
         visibility = View.GONE
+        addView(fundo, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(img, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(barra, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    /** com a barra embaixo, o anúncio fica inteiro em cima dela (ela não tampa o telefone nem o QR code dele) */
+    private fun acertaBarra() {
+        val b = barra.getChildAt(0)
+        // o comecinho da barra é só um degradê transparente: emenda por cima do anúncio
+        val h = if (b != null && b.visibility == View.VISIBLE) (b.height - 24 * resources.displayMetrics.density).toInt().coerceAtLeast(0) else 0
+        for (v in listOf(img, fundo)) {
+            val lp = v.layoutParams as LayoutParams
+            if (lp.bottomMargin != h) { lp.bottomMargin = h; v.layoutParams = lp }
+        }
     }
 
     private fun valido(id: String) = id.isNotEmpty() && id.all { it.isLetterOrDigit() }
@@ -69,12 +87,28 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
         minimo = SystemClock.elapsedRealtime() + ms
         limite = minimo + 20_000
         escondeCanto()
-        img.setImageDrawable(null)
+        img.setImageDrawable(null); fundo.background = null
         visibility = View.VISIBLE
         rede.execute {
             val b = baixa(host, id)?.let { le(it, 2560) }
-            ui.post { if (atual == id && naTela && b != null) img.setImageBitmap(b) }
+            val bordas = try { b?.let { bordas(it) } } catch (_: Throwable) { null }
+            ui.post { if (atual == id && naTela && b != null) { img.setImageBitmap(b); fundo.background = bordas } }
         }
+    }
+
+    /** as sobras em volta continuam a cor da borda do anúncio, pra não aparecer a emenda */
+    private fun bordas(b: Bitmap): android.graphics.drawable.Drawable {
+        // média da borda: dos lados (imagem deitada) ou de cima e de baixo (muito mais larga que a TV)
+        fun media(x0: Int, y0: Int, dx: Int, dy: Int): Int {
+            var r = 0; var g = 0; var a = 0; val n = 24
+            for (i in 0 until n) { val c = b.getPixel(x0 + dx * i / n, y0 + dy * i / n); r += Color.red(c); g += Color.green(c); a += Color.blue(c) }
+            return Color.rgb(r / n, g / n, a / n)
+        }
+        val larga = b.width > b.height * 2.2f
+        val cores = if (larga) intArrayOf(media(0, 0, b.width, 0), media(0, b.height - 1, b.width, 0)) else intArrayOf(media(0, 0, 0, b.height), media(b.width - 1, 0, 0, b.height))
+        // metade de cada cor, com a troca escondida atrás da imagem
+        return android.graphics.drawable.GradientDrawable(if (larga) android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM else android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(cores[0], cores[0], cores[0], cores[1], cores[1], cores[1]))
     }
 
     private fun le(f: File, max: Int): Bitmap? = try {
@@ -88,10 +122,15 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     /** chamado o tempo todo: sai quando já ficou o tempo dele e a música nova está tocando de verdade */
     fun confere(tocando: Boolean) {
         val agora = SystemClock.elapsedRealtime()
+        acertaBarra()
         if (naTela && ((tocando && agora >= minimo) || agora > limite)) some()
     }
 
-    fun some() { atual = ""; visibility = View.GONE; img.setImageDrawable(null) }
+    fun some() {
+        val estava = naTela
+        atual = ""; visibility = View.GONE; img.setImageDrawable(null); fundo.background = null
+        if (estava) aoSair?.invoke()
+    }
 
     // ---------------------------------------------------------------- anúncio pequeno no canto do vídeo
 

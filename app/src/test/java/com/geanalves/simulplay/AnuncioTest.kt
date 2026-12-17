@@ -65,6 +65,23 @@ class AnuncioTest {
         idle(100); assertFalse("ficou depois de parado", canto())
         state(4, false, 0); idle(500); assertFalse("ficou com o vídeo pausado", canto())
 
+        // barra da próxima música por cima do anúncio, já com o nome certo, e continua no vídeo quando ele sai
+        val party = campo<PartyPanel>(a, "party"); val radio = campo<android.widget.FrameLayout>(party, "radio")
+        fun txt(v: android.view.View): List<String> = if (v is android.widget.TextView) listOf(v.text.toString()) else if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { txt(v.getChildAt(it)) } else emptyList()
+        fun festa(estilo: String) = JSONObject().put("t", "party").put("on", true).put("style", estilo).put("url", "http://192.168.1.10:47802/festa")
+            .put("now", JSONObject().put("title", "Velha").put("pos", 1000).put("dur", 200_000).put("playing", true))
+            .put("items", JSONArray().put(JSONObject().put("title", "Ana Castela - Boiadeira").put("by", "Léo").put("in", 5000)))
+        a.onMessage(festa("neon")); idle(500)
+        a.onMessage(JSONObject().put("t", "load").put("id", 5).put("kind", "youtube").put("url", "bbbbbbbbbbb").put("title", "Ana Castela - Boiadeira").put("anuncio", "abc123").put("anuncioMs", 8000)); idle(600)
+        assertTrue("a barra não subiu pro anúncio", radio.parent === ad.barra && radio.visibility == android.view.View.VISIBLE)
+        assertTrue("nome errado: ${txt(radio)}", txt(radio).containsAll(listOf("PRÓXIMA MÚSICA", "Boiadeira", "Ana Castela", "pedido de Léo")))
+        a.onMessage(festa("claro")); idle(300)   // trocar o estilo no meio não pode quebrar
+        assertTrue(radio.parent === ad.barra)
+        state(5, true, SystemClock.elapsedRealtime()); yt(1)
+        while (ad.naTela) idle(100)
+        assertTrue("a barra não voltou pro vídeo", radio.parent === party && radio.visibility == android.view.View.VISIBLE)
+        assertTrue(txt(radio).contains("TOCANDO AGORA"))
+
         // vídeo que nunca começa: o anúncio não fica preso
         load(2); idle(500); assertTrue(ad.naTela)
         idle(31_000); assertFalse("ficou preso na tela", ad.naTela)

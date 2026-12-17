@@ -435,6 +435,7 @@ class MainActivity : Activity(), Link.Listener {
         root.addView(party, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // anúncio entre as músicas: cobre tudo enquanto o próximo vídeo carrega
         anuncio = Anuncio(this)
+        anuncio.aoSair = { party.barraNoAnuncio(null) }
         val m = (24 * resources.displayMetrics.density).toInt()
         root.addView(anuncio.canto, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { topMargin = m; leftMargin = m })
         root.addView(anuncio, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -1049,7 +1050,10 @@ class MainActivity : Activity(), Link.Listener {
         val ad = j.optString("anuncio")
         if (fade > 0) beginFade(fade) else if (ytToYt) beginFade(400) else endFade()
         stopMedia()
-        if (ad.isNotEmpty()) host?.let { anuncio.mostra(it, ad, j.optLong("anuncioMs", 10_000)) }
+        if (ad.isNotEmpty()) host?.let {
+            anuncio.mostra(it, ad, j.optLong("anuncioMs", 10_000))
+            if (anuncio.naTela) { party.barraNoAnuncio(anuncio.barra); party.vaiTocar(j.optString("title")) }
+        }
         currentId = j.optInt("id")
         state = null
         reportedDur = false
