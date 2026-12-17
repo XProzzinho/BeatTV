@@ -31,9 +31,9 @@ import kotlin.math.sin
 class CaixinhaView(ctx: Context, private val levels: () -> FloatArray) : FrameLayout(ctx) {
     private val d = resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
-    private val ink = Color.parseColor("#0F172A")
-    private val soft = Color.parseColor("#64748B")
-    private val blue = Color.parseColor("#2563EB")
+    private val ink = Color.parseColor("#F5F5F0")
+    private val soft = Color.parseColor("#A3A39A")
+    private val blue = Color.parseColor("#3B82F6")
 
     private val clock: TextView
     private val date: TextView
@@ -43,7 +43,7 @@ class CaixinhaView(ctx: Context, private val levels: () -> FloatArray) : FrameLa
 
     init {
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.WHITE, Color.parseColor("#F1F6FD"), Color.parseColor("#E3EDFB")))
+            intArrayOf(Color.parseColor("#0C0C0C"), Color.parseColor("#0C0C0C"), Color.parseColor("#0B1A4A")))
         visibility = GONE
 
         // barras em volta do logo
@@ -87,8 +87,8 @@ class CaixinhaView(ctx: Context, private val levels: () -> FloatArray) : FrameLa
         }
         bottom.addView(TextView(ctx).apply {
             text = "●  AO VIVO"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#0E7490"))
-            background = GradientDrawable().apply { setColor(Color.parseColor("#ECFEFF")); cornerRadius = dp(14).toFloat() }
+            setTextColor(Color.parseColor("#9CC8FF"))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#0B1A4A")); cornerRadius = dp(14).toFloat() }
             setPadding(dp(14), dp(5), dp(14), dp(5))
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         bottom.addView(TextView(ctx).apply {
@@ -163,12 +163,12 @@ class CaixinhaView(ctx: Context, private val levels: () -> FloatArray) : FrameLa
                 val y1 = cy + (inner + 10 * d) * sin(a).toFloat()
                 val x2 = cx + (inner + 10 * d + len) * cos(a).toFloat()
                 val y2 = cy + (inner + 10 * d + len) * sin(a).toFloat()
-                p.shader = LinearGradient(x1, y1, x2, y2, Color.parseColor("#06B6D4"), blue, Shader.TileMode.CLAMP)
+                p.shader = LinearGradient(x1, y1, x2, y2, Color.parseColor("#38BDF8"), Color.parseColor("#1D4ED8"), Shader.TileMode.CLAMP)
                 c.drawLine(x1, y1, x2, y2, p)
             }
             p.shader = null
             // anel fino
-            p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = Color.parseColor("#BFDBFE")
+            p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = Color.parseColor("#2E2E2A")
             c.drawOval(RectF(cx - inner, cy - inner, cx + inner, cy + inner), p)
             p.style = Paint.Style.FILL
             if (this@CaixinhaView.visibility == VISIBLE) postInvalidateOnAnimation()

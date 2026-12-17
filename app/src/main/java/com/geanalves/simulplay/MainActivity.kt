@@ -42,9 +42,9 @@ import androidx.media3.ui.PlayerView
 import org.json.JSONObject
 import kotlin.math.abs
 
-private val LILAC = Color.parseColor("#2563EB")
-private val INK = Color.parseColor("#0F172A")
-private val SOFT = Color.parseColor("#64748B")
+private val LILAC = Color.parseColor("#5AA9FF")
+private val INK = Color.parseColor("#F5F5F0")
+private val SOFT = Color.parseColor("#A3A39A")
 
 @SuppressLint("SetJavaScriptEnabled")
 private const val YT_TOLERANCE = 450L // diferença (ms) que o YouTube pode ter sem corrigir
@@ -202,7 +202,7 @@ class MainActivity : Activity(), Link.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContentView(buildUi())
+        setContentView(buildUi()); Fonte.liga(this)
         hideSystemBars()
 
         player = makePlayer()
@@ -262,14 +262,14 @@ class MainActivity : Activity(), Link.Listener {
         // tela do modo só música: capa, nome e como voltar pro vídeo (cobre o player escondido)
         musicView = FrameLayout(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor("#2E1065"), Color.parseColor("#1E1B4B"), Color.parseColor("#0B0618")))
+                intArrayOf(Color.parseColor("#0B1A4A"), Color.parseColor("#0A1430"), Color.parseColor("#0C0C0C")))
             visibility = View.GONE
         }
         val mcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         musicCover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             clipToOutline = true
-            background = GradientDrawable().apply { setColor(Color.parseColor("#4C1D95")); cornerRadius = px(22).toFloat() }
+            background = GradientDrawable().apply { setColor(Color.parseColor("#1440A8")); cornerRadius = px(22).toFloat() }
             elevation = px(16).toFloat()
         }
         mcol.addView(musicCover, LinearLayout.LayoutParams(px(400), px(225)))
@@ -279,7 +279,7 @@ class MainActivity : Activity(), Link.Listener {
         }
         mcol.addView(musicTitle, LinearLayout.LayoutParams(px(760), LinearLayout.LayoutParams.WRAP_CONTENT))
         mcol.addView(TextView(this).apply {
-            textSize = 15f; text = Icones.musica(context, textSize, "  Modo só música  ·  aperte ☰ no controle pra ver o vídeo"); setTextColor(Color.parseColor("#C4B5FD")); gravity = Gravity.CENTER; setPadding(0, px(12), 0, 0)
+            textSize = 15f; text = Icones.musica(context, textSize, "  Modo só música  ·  aperte ☰ no controle pra ver o vídeo"); setTextColor(Color.parseColor("#9CC8FF")); gravity = Gravity.CENTER; setPadding(0, px(12), 0, 0)
         })
         musicView.addView(mcol, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         root.addView(musicView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -291,7 +291,7 @@ class MainActivity : Activity(), Link.Listener {
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.WHITE, Color.parseColor("#F1F6FD"), Color.parseColor("#E3EDFB")),
+                intArrayOf(Color.parseColor("#0C0C0C"), Color.parseColor("#0C0C0C"), Color.parseColor("#0B1A4A")),
             )
         }
         overlay.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(130), dp(130)))
@@ -328,16 +328,16 @@ class MainActivity : Activity(), Link.Listener {
             visibility = View.GONE
         }
         val track = FrameLayout(this).apply {
-            background = GradientDrawable().apply { setColor(Color.parseColor("#DBEAFE")); cornerRadius = dp(3).toFloat() }
+            background = GradientDrawable().apply { setColor(Color.parseColor("#2E2E2A")); cornerRadius = dp(3).toFloat() }
         }
         nowFill = View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#06B6D4"), Color.parseColor("#2563EB"))).apply { cornerRadius = dp(3).toFloat() }
+                intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"))).apply { cornerRadius = dp(3).toFloat() }
         }
         track.addView(nowFill, FrameLayout.LayoutParams(0, MATCH_PARENT))
         nowBar.addView(track, LinearLayout.LayoutParams(dp(520), dp(6)))
         nowTime = TextView(this).apply {
-            textSize = 16f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER
+            textSize = 16f; setTextColor(SOFT); gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, 0)
         }
         nowBar.addView(nowTime, LinearLayout.LayoutParams(dp(520), WRAP_CONTENT))
@@ -377,16 +377,16 @@ class MainActivity : Activity(), Link.Listener {
         pauseOverlay = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.argb(170, 255, 255, 255))
+            setBackgroundColor(Color.argb(190, 12, 12, 12))
             visibility = View.GONE
         }
         val pauseCircle = FrameLayout(this).apply {
             background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL; setColor(Color.WHITE); setStroke(dp(2), Color.parseColor("#2563EB"))
+                shape = GradientDrawable.OVAL; setColor(Color.parseColor("#161616")); setStroke(dp(2), Color.parseColor("#3B82F6"))
             }
         }
         pauseCircle.addView(ImageView(this).apply {
-            setImageDrawable(PauseBars(Color.parseColor("#2563EB")))
+            setImageDrawable(PauseBars(Color.parseColor("#5AA9FF")))
         }, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
         pauseOverlay.addView(pauseCircle, LinearLayout.LayoutParams(dp(120), dp(120)))
         pauseOverlay.addView(TextView(this).apply {
@@ -394,7 +394,7 @@ class MainActivity : Activity(), Link.Listener {
             gravity = Gravity.CENTER; setPadding(0, dp(18), 0, dp(4))
         })
         pauseTitle = TextView(this).apply {
-            textSize = 18f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; maxLines = 1
+            textSize = 18f; setTextColor(SOFT); gravity = Gravity.CENTER; maxLines = 1
             setPadding(dp(60), 0, dp(60), 0)
         }
         pauseOverlay.addView(pauseTitle)
@@ -405,7 +405,7 @@ class MainActivity : Activity(), Link.Listener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.argb(240, 255, 255, 255)); cornerRadius = dp(22).toFloat(); setStroke(dp(1), Color.parseColor("#DCE6F5"))
+                setColor(Color.argb(240, 22, 22, 22)); cornerRadius = dp(22).toFloat(); setStroke(dp(1), Color.parseColor("#2E2E2A"))
             }
             setPadding(dp(10), dp(8), dp(22), dp(8))
             alpha = 0f
@@ -430,7 +430,7 @@ class MainActivity : Activity(), Link.Listener {
         osd = TextView(this).apply {
             textSize = 20f; setTextColor(INK); typeface = Typeface.DEFAULT_BOLD
             background = GradientDrawable().apply {
-                setColor(Color.argb(242, 255, 255, 255)); cornerRadius = dp(26).toFloat(); setStroke(dp(1), Color.parseColor("#DCE6F5"))
+                setColor(Color.argb(242, 22, 22, 22)); cornerRadius = dp(26).toFloat(); setStroke(dp(1), Color.parseColor("#2E2E2A"))
             }
             setPadding(dp(26), dp(12), dp(26), dp(12))
             alpha = 0f
@@ -444,8 +444,8 @@ class MainActivity : Activity(), Link.Listener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.WHITE); cornerRadius = dp(18).toFloat()
-                setStroke(dp(2), Color.parseColor("#2563EB"))
+                setColor(Color.parseColor("#161616")); cornerRadius = dp(18).toFloat()
+                setStroke(dp(2), Color.parseColor("#3B82F6"))
             }
             setPadding(dp(20), dp(10), dp(10), dp(10))
             visibility = View.GONE
@@ -455,9 +455,9 @@ class MainActivity : Activity(), Link.Listener {
         updateBtn = android.widget.Button(this).apply {
             textSize = 17f; isAllCaps = false; setTextColor(Color.WHITE)
             stateListAnimator = null
-            val normal = GradientDrawable().apply { setColor(Color.parseColor("#2563EB")); cornerRadius = dp(22).toFloat() }
+            val normal = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"))).apply { cornerRadius = dp(22).toFloat() }
             val focused = GradientDrawable().apply {
-                setColor(Color.parseColor("#1D4ED8")); cornerRadius = dp(22).toFloat(); setStroke(dp(3), INK)
+                setColor(Color.parseColor("#1D4ED8")); cornerRadius = dp(22).toFloat(); setStroke(dp(3), Color.WHITE)
             }
             background = android.graphics.drawable.StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_focused), focused)
@@ -819,10 +819,10 @@ class MainActivity : Activity(), Link.Listener {
         val d = resources.displayMetrics.density
         val (bg, stroke, fg) = when {
             s.startsWith("Conectado") || s.startsWith("Tocando") || s.startsWith("Modo") ->
-                Triple("#ECFDF3", "#A7F3D0", "#047857")
-            s.startsWith("Procurando") || s.startsWith("Carregando") || s.startsWith("Pausado") -> Triple("#EFF6FF", "#BFDBFE", "#1E40AF")
+                Triple("#0E2418", "#166534", "#86EFAC")
+            s.startsWith("Procurando") || s.startsWith("Carregando") || s.startsWith("Pausado") -> Triple("#0B1A4A", "#1D4ED8", "#9CC8FF")
             s.isEmpty() -> Triple("#00000000", "#00000000", "#FFFFFF")
-            else -> Triple("#FEF2F2", "#FECACA", "#B91C1C")
+            else -> Triple("#2A0F16", "#7F1D1D", "#FCA5A5")
         }
         statusText.setTextColor(Color.parseColor(fg))
         statusText.background = GradientDrawable().apply {
@@ -879,7 +879,7 @@ class MainActivity : Activity(), Link.Listener {
             try {
                 val w = WebView(this)
                 w.settings.javaScriptEnabled = true
-                w.setBackgroundColor(Color.parseColor("#1E1B4B"))
+                w.setBackgroundColor(Color.parseColor("#0C0C0C"))
                 w.isFocusable = false
                 w.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) { pushHome() }

@@ -325,7 +325,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         // ranking da festa (em cima, à esquerda)
         rankCard.orientation = LinearLayout.VERTICAL
         rankCard.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.argb(235, 76, 29, 149), Color.argb(235, 15, 23, 42))).apply {
+            intArrayOf(Color.argb(235, 20, 64, 168), Color.argb(235, 12, 12, 12))).apply {
             cornerRadius = dp(20).toFloat(); setStroke(dp(2), Color.parseColor("#FACC15"))
         }
         rankCard.setPadding(dp(18), dp(14), dp(22), dp(14))
@@ -1336,8 +1336,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         return bmp
     }
 
-    private val MUSIC_A = Color.parseColor("#7C3AED")
-    private val MUSIC_B = Color.parseColor("#DB2777")
+    private val MUSIC_A = Color.parseColor("#1D4ED8")
+    private val MUSIC_B = Color.parseColor("#38BDF8")
     private val WIFI_A = Color.parseColor("#0369A1")
     private val WIFI_B = Color.parseColor("#0891B2")
 
