@@ -52,6 +52,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     private val blue get() = th.accent
     private val bg = PartyBg(ctx)
     private var videoOn = false
+    /** tem alguma coisa da festa em cima, à esquerda (o anúncio pequeno espera) */
+    val cantoOcupado: Boolean get() = (rankCard.visibility == View.VISIBLE && rankCard.alpha > 0f) || (pill.visibility == View.VISIBLE && pill.alpha > 0f)
 
     private val pill = LinearLayout(ctx)
     private val pillAvatar = TextView(ctx)

@@ -15,8 +15,9 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Anúncio por cima de tudo enquanto a próxima música carrega.
- * Só sai quando o vídeo novo já está passando de verdade (assim não aparece tela preta nem o YouTube carregando).
+ * Anúncio por cima de tudo na passagem de uma música pra outra, com a música tocando por baixo.
+ * Fica o tempo combinado e só sai quando o vídeo novo já está passando de verdade (não aparece tela preta nem o YouTube carregando).
+ * Durante o vídeo, o [canto] mostra um anúncio pequeno em cima, à esquerda, de tempo em tempo.
  */
 class Anuncio(ctx: Context) : FrameLayout(ctx) {
     private val ui = Handler(Looper.getMainLooper())
@@ -25,6 +26,8 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     private val img = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
     private var atual = ""
     private var limite = 0L
+    private var minimo = 0L
+    @Volatile private var lista: List<String> = emptyList()
     val naTela: Boolean get() = visibility == View.VISIBLE
 
     init {
@@ -51,6 +54,8 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     /** a lista do celular: baixa as novas e apaga as que saíram */
     fun prepara(host: String, ids: JSONArray) {
         val l = (0 until ids.length()).map { ids.optString(it) }.filter { valido(it) }
+        lista = l
+        if (l.isEmpty()) escondeCanto()
         rede.execute {
             pasta.listFiles()?.forEach { if (it.name !in l) it.delete() }
             l.forEach { baixa(host, it) }
@@ -61,25 +66,92 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
         if (!valido(id)) return
         atual = id
         // segurança: se o vídeo não começar nunca, o anúncio não fica preso na tela
-        limite = SystemClock.elapsedRealtime() + ms + 20_000
+        minimo = SystemClock.elapsedRealtime() + ms
+        limite = minimo + 20_000
+        escondeCanto()
         img.setImageDrawable(null)
         visibility = View.VISIBLE
         rede.execute {
-            val b = baixa(host, id)?.let { le(it) }
+            val b = baixa(host, id)?.let { le(it, 2560) }
             ui.post { if (atual == id && naTela && b != null) img.setImageBitmap(b) }
         }
     }
 
-    private fun le(f: File): Bitmap? = try {
+    private fun le(f: File, max: Int): Bitmap? = try {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(f.path, o)
         var s = 1
-        while (maxOf(o.outWidth, o.outHeight) / s > 2560) s *= 2
+        while (maxOf(o.outWidth, o.outHeight) / s > max) s *= 2
         BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
     } catch (_: Throwable) { null }
 
-    /** chamado o tempo todo: sai quando a música começou de verdade */
-    fun confere(tocando: Boolean) { if (naTela && (tocando || SystemClock.elapsedRealtime() > limite)) some() }
+    /** chamado o tempo todo: sai quando já ficou o tempo dele e a música nova está tocando de verdade */
+    fun confere(tocando: Boolean) {
+        val agora = SystemClock.elapsedRealtime()
+        if (naTela && ((tocando && agora >= minimo) || agora > limite)) some()
+    }
 
     fun some() { atual = ""; visibility = View.GONE; img.setImageDrawable(null) }
+
+    // ---------------------------------------------------------------- anúncio pequeno no canto do vídeo
+
+    /** vai na tela em cima, à esquerda, por baixo do anúncio grande */
+    val canto = ImageView(ctx).apply {
+        visibility = View.GONE
+        scaleType = ImageView.ScaleType.FIT_XY
+        val r = 12 * resources.displayMetrics.density
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, r)
+        }
+        clipToOutline = true
+    }
+    private var cantoAte = 0L        // enquanto > 0 está na tela
+    private var cantoProximo = 0L    // quando aparece de novo
+    private var cantoVez = 0
+
+    /** chamado o tempo todo. pode = tem vídeo passando e o canto está livre */
+    fun passoCanto(pode: Boolean) {
+        val agora = SystemClock.elapsedRealtime()
+        if (naTela || !pode) {
+            escondeCanto()
+            cantoProximo = maxOf(cantoProximo, agora + CANTO_ESPERA_MS)
+            return
+        }
+        if (cantoAte > 0) {
+            if (agora >= cantoAte) { escondeCanto(); cantoProximo = agora + CANTO_CADA_MS }
+            return
+        }
+        val l = lista
+        if (l.isEmpty() || agora < cantoProximo) return
+        val id = l[cantoVez++ % l.size]
+        cantoAte = agora + CANTO_FICA_MS
+        val ate = cantoAte
+        rede.execute {
+            val b = File(pasta, id).takeIf { it.isFile }?.let { le(it, 1280) }
+            ui.post {
+                if (cantoAte != ate || naTela) return@post   // já passou a vez
+                if (b == null || b.width == 0 || b.height == 0) { escondeCanto(); cantoProximo = SystemClock.elapsedRealtime() + CANTO_ESPERA_MS; return@post }
+                // cabe em 30% da largura e 34% da altura da tela, sem deformar
+                val tela = resources.displayMetrics
+                val k = minOf(tela.widthPixels * 0.30f / b.width, tela.heightPixels * 0.34f / b.height)
+                canto.layoutParams = canto.layoutParams.apply { width = (b.width * k).toInt(); height = (b.height * k).toInt() }
+                canto.setImageBitmap(b)
+                canto.animate().cancel()
+                canto.alpha = 0f; canto.visibility = View.VISIBLE
+                canto.animate().alpha(1f).setDuration(400).start()
+            }
+        }
+    }
+    private fun escondeCanto() {
+        if (cantoAte == 0L && canto.visibility == View.GONE) return
+        cantoAte = 0L
+        canto.animate().cancel()
+        canto.visibility = View.GONE; canto.setImageDrawable(null)
+    }
+
+    companion object {
+        const val CANTO_FICA_MS = 20_000L      // quanto tempo fica
+        const val CANTO_CADA_MS = 120_000L     // de quanto em quanto tempo volta
+        const val CANTO_ESPERA_MS = 30_000L    // depois que o vídeo começa
+    }
 }
