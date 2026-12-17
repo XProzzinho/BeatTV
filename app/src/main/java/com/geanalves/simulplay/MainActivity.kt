@@ -82,6 +82,14 @@ class MainActivity : Activity(), Link.Listener {
         var ready = false
         var pending: String? = null
         var loaded = false
+        /** conta pra página o tamanho de verdade: escondida, ela às vezes não fica sabendo que a tela cresceu
+         *  e o vídeo ficava pequenininho no canto */
+        fun avisaTamanho() {
+            if (!ready || width == 0 || height == 0) return
+            val d = resources.displayMetrics.density
+            evaluateJavascript("tela(${width / d}, ${height / d})", null)
+        }
+        override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); post { avisaTamanho() } }
         override fun onWindowVisibilityChanged(visibility: Int) {
             if (visibility != View.GONE) super.onWindowVisibilityChanged(View.VISIBLE)
         }
@@ -192,6 +200,7 @@ class MainActivity : Activity(), Link.Listener {
     private var duck = 1f
     private lateinit var osd: TextView
     private lateinit var party: PartyPanel
+    private lateinit var anuncio: Anuncio
     // espelhar a tela do celular
     private lateinit var mirrorBox: FrameLayout
     private lateinit var mirrorView: android.view.SurfaceView
@@ -424,6 +433,9 @@ class MainActivity : Activity(), Link.Listener {
         party = PartyPanel(this)
         party.onHomeData = { pushHome() }
         root.addView(party, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // anúncio entre as músicas: cobre tudo enquanto o próximo vídeo carrega
+        anuncio = Anuncio(this)
+        root.addView(anuncio, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
 
         // aviso rápido (volume, controle remoto)
@@ -558,6 +570,7 @@ class MainActivity : Activity(), Link.Listener {
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 me.ready = true
+                avisaTamanho()
                 if (me === web) evaluateJavascript("volume(${(volume * fadeIn * 100).toInt()}, $muted)", null)
                 me.pending?.let { evaluateJavascript("load('$it')", null) }
                 me.pending = null
@@ -602,6 +615,7 @@ class MainActivity : Activity(), Link.Listener {
                 report(JSONObject().put("t", "error").put("id", currentId).put("code", error.errorCode)
                     .put("http", http).put("name", error.errorCodeName)
                     .put("msg", "não consegui tocar (${error.errorCodeName}${if (http > 0) " $http" else ""})"))
+                anuncio.some()
                 statusText.text = "Não consegui abrir esse vídeo" +
                     (if (http > 0) " (o servidor respondeu $http)" else " (${error.errorCodeName})")
             }
@@ -1002,6 +1016,7 @@ class MainActivity : Activity(), Link.Listener {
                 player.trackSelectionParameters = b.build()
             }
             "party" -> party.update(j)
+            "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray()) }
             "mirror" -> setMirror(j.optBoolean("on"), j.optInt("w"), j.optInt("h"), j.optInt("delay", 300))
             "audio" -> {
                 val h = host ?: return
@@ -1028,8 +1043,11 @@ class MainActivity : Activity(), Link.Listener {
         // trocar de música no YouTube: o clipe antigo fica na tela até o novo começar de verdade
         // (sem tela preta/branca nem botão de pausa no meio); sem passagem, a troca é rapidinha
         val ytToYt = kind == "youtube" && j.optString("kind") == "youtube" && state?.playing == true
-        if (fade > 0) beginFade(fade) else if (ytToYt) beginFade(400) else endFade()
+        // com anúncio não tem passagem: a música antiga para e o anúncio cobre a tela até a nova começar
+        val ad = j.optString("anuncio")
+        if (ad.isNotEmpty()) endFade() else if (fade > 0) beginFade(fade) else if (ytToYt) beginFade(400) else endFade()
         stopMedia()
+        if (ad.isNotEmpty()) host?.let { anuncio.mostra(it, ad, j.optLong("anuncioMs", 10_000)) }
         currentId = j.optInt("id")
         state = null
         reportedDur = false
@@ -1056,6 +1074,7 @@ class MainActivity : Activity(), Link.Listener {
             val id = url.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             ytId = id
             ytPrimed = false; ytHoldUntil = 0
+            web.avisaTamanho()
             if (web.ready) web.evaluateJavascript("load('$id')", null) else web.pending = id
         } else {
             // cabeçalhos que o site exige (Referer, cookies...)
@@ -1094,6 +1113,7 @@ class MainActivity : Activity(), Link.Listener {
     }
 
     private fun stopMedia() {
+        anuncio.some()
         ui.removeCallbacks(startRunnable)
         startScheduled = false
         state = null
@@ -1114,6 +1134,11 @@ class MainActivity : Activity(), Link.Listener {
             try {
                 fadeTick()
                 if (kind == "media") syncMedia() else if (kind == "youtube") syncYoutube()
+                if (anuncio.naTela) {
+                    val s = state
+                    val naHora = s != null && s.playing && clockReady && clockNow() - adjMs >= s.at
+                    anuncio.confere(naHora && (if (kind == "youtube") ytState == 1 else player.isPlaying))
+                }
                 if (++tickN % 5 == 0) updateNowUi()
             } catch (_: Exception) {}
             ui.postDelayed(this, 50)
@@ -1321,6 +1346,7 @@ class MainActivity : Activity(), Link.Listener {
                 }
                 report(JSONObject().put("t", "error").put("msg", msg))
                 kind = "youtube"
+                anuncio.some()
                 statusText.text = "Esse vídeo não pode tocar aqui: $msg"
                 overlay.visibility = View.VISIBLE
             }
