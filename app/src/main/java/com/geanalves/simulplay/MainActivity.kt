@@ -435,6 +435,8 @@ class MainActivity : Activity(), Link.Listener {
         root.addView(party, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // anúncio entre as músicas: cobre tudo enquanto o próximo vídeo carrega
         anuncio = Anuncio(this)
+        val m = (24 * resources.displayMetrics.density).toInt()
+        root.addView(anuncio.canto, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { topMargin = m; leftMargin = m })
         root.addView(anuncio, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
 
@@ -1043,9 +1045,9 @@ class MainActivity : Activity(), Link.Listener {
         // trocar de música no YouTube: o clipe antigo fica na tela até o novo começar de verdade
         // (sem tela preta/branca nem botão de pausa no meio); sem passagem, a troca é rapidinha
         val ytToYt = kind == "youtube" && j.optString("kind") == "youtube" && state?.playing == true
-        // com anúncio não tem passagem: a música antiga para e o anúncio cobre a tela até a nova começar
+        // o anúncio cobre a tela e a passagem acontece por baixo: a antiga abaixa e a nova sobe, sem silêncio
         val ad = j.optString("anuncio")
-        if (ad.isNotEmpty()) endFade() else if (fade > 0) beginFade(fade) else if (ytToYt) beginFade(400) else endFade()
+        if (fade > 0) beginFade(fade) else if (ytToYt) beginFade(400) else endFade()
         stopMedia()
         if (ad.isNotEmpty()) host?.let { anuncio.mostra(it, ad, j.optLong("anuncioMs", 10_000)) }
         currentId = j.optInt("id")
@@ -1139,7 +1141,11 @@ class MainActivity : Activity(), Link.Listener {
                     val naHora = s != null && s.playing && clockReady && clockNow() - adjMs >= s.at
                     anuncio.confere(naHora && (if (kind == "youtube") ytState == 1 else player.isPlaying))
                 }
-                if (++tickN % 5 == 0) updateNowUi()
+                if (++tickN % 5 == 0) {
+                    updateNowUi()
+                    val video = (kind == "youtube" && ytState == 1) || (kind == "media" && hasVideo && player.isPlaying)
+                    anuncio.passoCanto(video && state?.playing == true && !musicMode && !mirrorOn && startToast.alpha == 0f && !party.cantoOcupado)
+                }
             } catch (_: Exception) {}
             ui.postDelayed(this, 50)
         }

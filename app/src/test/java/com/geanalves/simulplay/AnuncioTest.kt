@@ -44,6 +44,24 @@ class AnuncioTest {
         yt(1); idle(200)
         assertFalse("não saiu quando a música começou", ad.naTela)
 
+        // música começou cedo: o anúncio fica os 10 segundos dele, com ela tocando por baixo
+        val entrou = SystemClock.elapsedRealtime()
+        load(4); state(4, true, entrou + 500); idle(1000); yt(1)
+        while (ad.naTela && SystemClock.elapsedRealtime() - entrou < 40_000) idle(100)
+        val ficou = SystemClock.elapsedRealtime() - entrou
+        assertTrue("ficou $ficou ms", ficou in 9_900..11_500)
+
+        // anúncio pequeno no canto: espera um pouco, fica 20 s, some e volta depois de 2 minutos
+        val arq = java.io.File(java.io.File(a.cacheDir, "anuncios").apply { mkdirs() }, "abc123")
+        arq.outputStream().use { android.graphics.Bitmap.createBitmap(160, 90, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        fun canto() = ad.canto.visibility == android.view.View.VISIBLE
+        fun quando(aparece: Boolean): Long { val t = SystemClock.elapsedRealtime(); while (canto() != aparece && SystemClock.elapsedRealtime() - t < 300_000) { idle(200); Thread.sleep(2) }; return SystemClock.elapsedRealtime() - t }
+        assertFalse(canto())
+        quando(true).let { assertTrue("apareceu em $it", it in 20_000..45_000) }
+        quando(false).let { assertTrue("ficou $it", it in 15_000..22_000) }
+        quando(true).let { assertTrue("voltou em $it", it in 110_000..135_000) }
+        state(4, false, 0); idle(500); assertFalse("ficou com o vídeo pausado", canto())
+
         // vídeo que nunca começa: o anúncio não fica preso
         load(2); idle(500); assertTrue(ad.naTela)
         idle(31_000); assertFalse("ficou preso na tela", ad.naTela)
