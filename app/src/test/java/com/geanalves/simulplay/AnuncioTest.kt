@@ -31,7 +31,7 @@ class AnuncioTest {
         fun load(id: Int) = a.onMessage(JSONObject().put("t", "load").put("id", id).put("kind", "youtube").put("url", "aaaaaaaaaaa")
             .put("title", "Música").put("anuncio", "abc123").put("anuncioMs", 10_000))
         fun state(id: Int, tocando: Boolean, at: Long) = a.onMessage(JSONObject().put("t", "state").put("id", id).put("playing", tocando).put("pos", 0).put("at", at))
-        a.onMessage(JSONObject().put("t", "anuncios").put("ids", JSONArray().put("abc123")))
+        a.onMessage(JSONObject().put("t", "anuncios").put("ids", JSONArray().put("abc123").put("cheia1")).put("cantos", JSONArray().put("abc123")))
 
         load(1); state(1, false, 0); idle(1000)
         assertTrue("o anúncio não apareceu", ad.naTela)
@@ -60,6 +60,9 @@ class AnuncioTest {
         quando(true).let { assertTrue("apareceu em $it", it in 20_000..45_000) }
         quando(false).let { assertTrue("ficou $it", it in 15_000..22_000) }
         quando(true).let { assertTrue("voltou em $it", it in 110_000..135_000) }
+        // parou todos os do canto: some na hora
+        a.onMessage(JSONObject().put("t", "anuncios").put("ids", JSONArray().put("abc123")).put("cantos", JSONArray()))
+        idle(100); assertFalse("ficou depois de parado", canto())
         state(4, false, 0); idle(500); assertFalse("ficou com o vídeo pausado", canto())
 
         // vídeo que nunca começa: o anúncio não fica preso

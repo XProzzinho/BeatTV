@@ -27,7 +27,7 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     private var atual = ""
     private var limite = 0L
     private var minimo = 0L
-    @Volatile private var lista: List<String> = emptyList()
+    @Volatile private var lista: List<String> = emptyList()   // os do canto do vídeo
     val naTela: Boolean get() = visibility == View.VISIBLE
 
     init {
@@ -51,11 +51,11 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
         } catch (_: Exception) { null }
     }
 
-    /** a lista do celular: baixa as novas e apaga as que saíram */
-    fun prepara(host: String, ids: JSONArray) {
+    /** a lista do celular: baixa as novas e apaga as que saíram. cantos = as pequenas (BeatPlay antigo não manda: usa todas) */
+    fun prepara(host: String, ids: JSONArray, cantos: JSONArray?) {
         val l = (0 until ids.length()).map { ids.optString(it) }.filter { valido(it) }
-        lista = l
-        if (l.isEmpty()) escondeCanto()
+        val c = if (cantos == null) l else (0 until cantos.length()).map { cantos.optString(it) }.filter { valido(it) }
+        if (c != lista) { lista = c; escondeCanto() }
         rede.execute {
             pasta.listFiles()?.forEach { if (it.name !in l) it.delete() }
             l.forEach { baixa(host, it) }

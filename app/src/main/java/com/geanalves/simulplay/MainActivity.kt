@@ -1018,7 +1018,7 @@ class MainActivity : Activity(), Link.Listener {
                 player.trackSelectionParameters = b.build()
             }
             "party" -> party.update(j)
-            "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray()) }
+            "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray(), j.optJSONArray("cantos")) }
             "mirror" -> setMirror(j.optBoolean("on"), j.optInt("w"), j.optInt("h"), j.optInt("delay", 300))
             "audio" -> {
                 val h = host ?: return
