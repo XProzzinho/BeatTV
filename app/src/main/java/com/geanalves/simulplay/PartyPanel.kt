@@ -228,7 +228,14 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         qrCard.gravity = Gravity.CENTER_VERTICAL
         qrCard.background = round(th.panel, 16, if (style == "neon") th.bannerStroke else th.stroke)
         qrCard.setPadding(dp(8), dp(8), dp(8), dp(8))
-        qrCard.addView(qr, LinearLayout.LayoutParams(dp(60), dp(60)))
+        (qr.parent as? android.view.ViewGroup)?.removeView(qr)
+        val qf = faixa(8f).also { qrFaixa = it }
+        qrCard.clipChildren = false; qrCard.clipToPadding = false
+        qrCard.addView(FrameLayout(ctx).apply {
+            clipChildren = false; clipToPadding = false
+            addView(qr, FrameLayout.LayoutParams(dp(60), dp(60), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            addView(qf, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        })
         // com Wi-Fi configurado: legenda curta que acompanha o QR que está aparecendo
         for (v in listOf<View>(swapInfo, swapTitle, swapSub, swapDots)) (v.parent as? android.view.ViewGroup)?.removeView(v)
         swapInfo.removeAllViews()
@@ -274,8 +281,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         qrCol.clipChildren = false; rRow.clipChildren = false; rRow.clipToPadding = false
         qrCol.addView(FrameLayout(ctx).apply {
             clipChildren = false; clipToPadding = false
-            addView(qrBox, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(8) })
-            addView(bf, FrameLayout.LayoutParams(dp(QR_DP + 30), LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+            addView(qrBox, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(17) })
+            addView(bf, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         })
         val carBox = FrameLayout(ctx).apply { clipChildren = true; clipToPadding = true }
         carCol.orientation = LinearLayout.VERTICAL; carCol.removeAllViews(); carRows.clear()
@@ -364,8 +371,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(8).toFloat() }
                 setPadding(dp(3), dp(3), dp(3), dp(3))
                 addView(rCornerQr, FrameLayout.LayoutParams(dp(64), dp(64)))
-            }, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP).apply { bottomMargin = dp(8) })
-            addView(cf, FrameLayout.LayoutParams(dp(96), LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+            }, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            addView(cf, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         })
         rCorner.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0)
@@ -1287,6 +1294,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 val wifi = phase == 0
                 qr.animate().cancel(); qr.alpha = 0f
                 qr.setImageBitmap(if (wifi) wifiBmp else qrPartyBmp)
+                qrFaixa?.visibility = if (wifi) View.INVISIBLE else View.VISIBLE
                 qr.animate().alpha(1f).setDuration(350).start()
                 swapTitle.text = if (wifi) android.text.SpannableStringBuilder(wifiIcone(swapTitle.textSize * 1.3f)).append("  Wi-Fi") else Icones.musica(context, swapTitle.textSize, "  2. Peça sua música")
                 swapSub.text = if (wifi) "Aponte a câmera e conecte" else "Escolha e já começa na TV"
@@ -1298,6 +1306,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             if (swapInfo.visibility == View.VISIBLE) {
                 swapInfo.visibility = View.GONE; swapPhase = -1
                 qrPartyBmp?.let { qr.setImageBitmap(it) }
+                qrFaixa?.visibility = View.VISIBLE
                 qrCard.background = round(th.panel, 16, if (style == "neon") th.bannerStroke else th.stroke)
             }
             // explicação do QR code: aparece 20 s a cada 2 minutos (o QR fica sempre)
@@ -1391,15 +1400,16 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     /** faixa azul inclinada "PEÇA SUA MÚSICA" (igual à do SoundBeat), por cima da parte de baixo do QR */
     private fun faixa(sp: Float) = TextView(context).apply {
         text = "PEÇA SUA MÚSICA"; textSize = sp; setTextColor(Color.WHITE)
-        typeface = Fonte.de(context, 700) ?: Typeface.DEFAULT_BOLD; letterSpacing = 0.08f
+        typeface = Fonte.de(context, 700) ?: Typeface.DEFAULT_BOLD; letterSpacing = 0.04f
         gravity = Gravity.CENTER; maxLines = 1
         background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8")))
-        setPadding(dp(8), dp(3), dp(8), dp(3))
-        rotation = -4f; elevation = dp(14).toFloat()
+        setPadding(dp(7), dp(3), dp(7), dp(3))
+        rotation = -3f; elevation = dp(14).toFloat()
     }
     private var barFaixa: TextView? = null
     private var cantoFaixa: TextView? = null
+    private var qrFaixa: TextView? = null
 
     private val MUSIC_A = Color.parseColor("#38BDF8")
     private val MUSIC_B = Color.parseColor("#1D4ED8")
