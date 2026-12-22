@@ -229,18 +229,16 @@ class MainActivity : Activity(), Link.Listener {
     }
 
     override fun onDestroy() {
+        pararTudo()
         ui.removeCallbacks(tick)
         ui.removeCallbacks(updateCheck)
-        mirror.stop()
-        bt.stop()
         Updater.listener = null
-        link.stop()
-        audio.stop()
-        player.release()
-        web.destroy()
-        webAlt.destroy()
-        playerAlt?.release()
+        try { player.release() } catch (_: Exception) {}
+        try { web.destroy(); webAlt.destroy() } catch (_: Exception) {}
+        try { playerAlt?.release() } catch (_: Exception) {}
         super.onDestroy()
+        // fechou o app: encerra o processo inteiro pra nenhum som continuar tocando no fundo
+        if (isFinishing) ui.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 300)
     }
 
     private fun hideSystemBars() {
@@ -749,24 +747,40 @@ class MainActivity : Activity(), Link.Listener {
     override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = if (locked) true else super.dispatchGenericMotionEvent(ev)
     override fun dispatchTrackballEvent(ev: android.view.MotionEvent): Boolean = if (locked) true else super.dispatchTrackballEvent(ev)
 
-    /** apertaram o botão de início: travada, o app volta sozinho pra tela */
+    /** apertaram o botão de início: sai do app e a música para junto */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (locked) ui.postDelayed({ bringBack() }, 700)
     }
 
     override fun onStop() {
         super.onStop()
-        if (locked && !isFinishing) { ui.postDelayed({ bringBack() }, 1200); return }
-        // fechou o app (voltar ou botão de início): para tudo, a música também, e fecha de vez
-        if (!isFinishing) {
-            try { web.evaluateJavascript("stopVideo()", null); webAlt.evaluateJavascript("stopVideo()", null) } catch (_: Exception) {}
-            try { web.onPause(); webAlt.onPause() } catch (_: Exception) {}
-            try { player.stop(); playerAlt?.stop() } catch (_: Exception) {}
-            try { audio.stop(); mirror.stop() } catch (_: Exception) {}
-            homeWeb?.let { try { it.onPause() } catch (_: Exception) {} }
-            finish()
+        // Saiu do app (voltar, botão de início ou outro app por cima): para TUDO, a música também, e fecha de vez.
+        // Vale até se a TV tiver ficado "travada" de antes (o modo de travar foi tirado).
+        if (locked) locked = false
+        pararTudo()
+        if (!isFinishing) finish()
+    }
+
+    /** Para todo som do app: YouTube (os dois), arquivos, passagem, caixinha, espelho e a conexão com o celular. */
+    private var parou = false
+    private fun pararTudo() {
+        if (parou) return
+        parou = true
+        ui.removeCallbacksAndMessages(null)
+        fader = null
+        try { link.stop() } catch (_: Exception) {}           // não recebe mais "toca" do celular
+        val webs = try { listOf(web, webAlt) } catch (_: Exception) { emptyList() }
+        for (w in webs) {
+            try { w.evaluateJavascript("stopVideo()", null) } catch (_: Exception) {}
+            try { w.loadUrl("about:blank") } catch (_: Exception) {}
+            try { w.onPause() } catch (_: Exception) {}
         }
+        try { player.stop(); player.clearMediaItems() } catch (_: Exception) {}
+        try { playerAlt?.stop() } catch (_: Exception) {}
+        try { audio.stop() } catch (_: Exception) {}
+        try { mirror.stop() } catch (_: Exception) {}
+        try { bt.stop() } catch (_: Exception) {}
+        homeWeb?.let { try { it.loadUrl("about:blank"); it.onPause() } catch (_: Exception) {} }
     }
 
     private fun bringBack() {
