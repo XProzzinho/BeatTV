@@ -70,45 +70,80 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** a lista do celular: baixa as novas e apaga as que saíram. cantos = as pequenas (BeatPlay antigo não manda: usa todas) */
-    // ---------------------------------------------------------------- vídeo do SoundMusic (animação com o QR do link)
+    // ---------------------------------------------------------------- vídeo do SoundMusic (4 cenas com o QR do link)
+    // feito com imagens animadas pelo próprio Android (leve e liso até em TV fraca, sem página web)
     @Volatile var promoLink = ""
-    private var promoWeb: android.webkit.WebView? = null
-    private fun qrData(texto: String): String = try {
+    private var promoBox: FrameLayout? = null
+    private val cenas = ArrayList<ImageView>()
+    private var promoBar: View? = null
+    private var qrFeito = ""
+    private val INICIO = longArrayOf(0, 2300, 4700, 7000)
+    private fun qrBmp(texto: String, lado: Int): Bitmap? = try {
         val m = com.google.zxing.qrcode.QRCodeWriter().encode(texto, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
-            mapOf(com.google.zxing.EncodeHintType.MARGIN to 1, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M))
-        val n = m.width; val k = maxOf(1, 600 / n)
-        val b = Bitmap.createBitmap(n * k, n * k, Bitmap.Config.ARGB_8888)
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M))
+        val n = m.width
+        val b = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(b); c.drawColor(Color.WHITE)
         val p = android.graphics.Paint().apply { color = Color.rgb(11, 20, 48) }
-        for (y in 0 until n) for (x in 0 until n) if (m.get(x, y)) c.drawRect((x * k).toFloat(), (y * k).toFloat(), ((x + 1) * k).toFloat(), ((y + 1) * k).toFloat(), p)
-        val o = java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o)
-        "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
-    } catch (_: Throwable) { "" }
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private fun mostraPromo() {
-        val link = promoLink
-        val w = promoWeb ?: criaPromo() ?: return
-        w.visibility = View.VISIBLE
-        w.evaluateJavascript("setQr('${qrData(link)}');recomeca();", null)
-    }
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private fun criaPromo(): android.webkit.WebView? {
+        val k = lado.toFloat() / n
+        for (y in 0 until n) for (x in 0 until n) if (m.get(x, y)) c.drawRect(x * k, y * k, (x + 1) * k + 0.5f, (y + 1) * k + 0.5f, p)
+        b
+    } catch (_: Throwable) { null }
+    private fun cena(i: Int): Bitmap? = try { context.assets.open("promo/cena$i.jpg").use { BitmapFactory.decodeStream(it) } } catch (_: Throwable) { null }
+    private fun criaPromo(): FrameLayout? {
+        promoBox?.let { return it }
         return try {
-            android.webkit.WebView(context).apply {
-                settings.javaScriptEnabled = true; isFocusable = false; setBackgroundColor(Color.rgb(5, 7, 13))
-                webViewClient = object : android.webkit.WebViewClient() {
-                    override fun onPageFinished(v: android.webkit.WebView?, u: String?) { v?.evaluateJavascript("setQr('${qrData(promoLink)}');", null) }
-                }
-                loadUrl("file:///android_asset/promo/promo.html")
-            }.also { promoWeb = it; addView(it, indexOfChild(barra), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
+            val box = FrameLayout(context).apply { setBackgroundColor(Color.rgb(5, 7, 13)); visibility = View.GONE }
+            for (i in 1..4) {
+                val iv = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageBitmap(cena(i)); alpha = 0f }
+                cenas.add(iv); box.addView(iv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            }
+            val bar = View(context).apply {
+                background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.rgb(56, 189, 248), Color.rgb(59, 130, 246), Color.rgb(29, 78, 216)))
+                pivotX = 0f; scaleX = 0f
+            }
+            promoBar = bar
+            box.addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels / 90).coerceAtLeast(4), android.view.Gravity.BOTTOM))
+            promoBox = box
+            addView(box, indexOfChild(barra), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            box
         } catch (_: Throwable) { null }
     }
-    private fun escondePromo() { promoWeb?.visibility = View.GONE }
+    /** desenha o QR do link dentro do quadro branco da última cena (só quando o link muda) */
+    private fun acertaQr() {
+        val link = promoLink
+        if (link.isBlank() || link == qrFeito || cenas.size < 4) return
+        val base = cena(4) ?: return
+        val b = base.copy(Bitmap.Config.ARGB_8888, true)
+        val sx = b.width / 1280f; val sy = b.height / 720f
+        val lado = (336 * sx).toInt()
+        qrBmp(link, lado)?.let { android.graphics.Canvas(b).drawBitmap(it, 792 * sx, 142 * sy, null) }
+        cenas[3].setImageBitmap(b)
+        qrFeito = link
+    }
+    private fun mostraPromo() {
+        val box = criaPromo() ?: return
+        acertaQr()
+        box.visibility = View.VISIBLE
+        cenas.forEachIndexed { i, iv ->
+            iv.animate().cancel()
+            iv.alpha = 0f; iv.scaleX = 1.05f; iv.scaleY = 1.05f
+            iv.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(INICIO[i]).setDuration(if (i == 0) 350 else 600)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).withLayer().start()
+        }
+        promoBar?.let { it.animate().cancel(); it.scaleX = 0f; it.animate().scaleX(1f).setStartDelay(0).setDuration(9000).setInterpolator(android.view.animation.LinearInterpolator()).withLayer().start() }
+    }
+    private fun escondePromo() {
+        promoBox?.visibility = View.GONE
+        cenas.forEach { it.animate().cancel(); it.alpha = 0f }
+        promoBar?.animate()?.cancel()
+    }
 
     fun prepara(host: String, ids: JSONArray, cantos: JSONArray?, promo: String? = null) {
         if (promo != null) promoLink = promo
         // já deixa o vídeo carregado escondido: na hora de passar ele entra liso, sem travar nem cortar o começo
-        if (promoLink.isNotBlank()) Handler(Looper.getMainLooper()).post { if (promoWeb == null) { criaPromo(); promoWeb?.visibility = View.GONE } }
+        if (promoLink.isNotBlank()) Handler(Looper.getMainLooper()).post { criaPromo(); acertaQr() }
         val l = (0 until ids.length()).map { ids.optString(it) }.filter { valido(it) }
         val c = if (cantos == null) l else (0 until cantos.length()).map { cantos.optString(it) }.filter { valido(it) }
         if (c != lista) { lista = c; escondeCanto() }
