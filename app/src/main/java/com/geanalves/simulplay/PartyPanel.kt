@@ -492,7 +492,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                     background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(Color.argb(120, 0, 0, 0)) }; setPadding(dp(6), dp(1), dp(6), dp(1)) }
             }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 6 else 2) })
         }
-        val largDir = dp(if (grande) 190 else 96)
+        val largDir = dp(if (grande) 190 else if (banner.isNotBlank() || bthumb.isNotBlank()) 150 else 96)
         if (banner.isNotBlank() || bthumb.isNotBlank()) {
             // banner de quem pediu atrás do canhoto: vídeo no ingresso grande do meio, foto na lista do lado
             val rr = dp(r).toFloat()
@@ -502,14 +502,16 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                     override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(-dp(r + 4), 0, v.width, v.height, rr) }
                 }
             }
-            if (grande && banner.isNotBlank()) stub.addView(videoBanner(banner), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            // fundo escuro por baixo: nunca fica transparente mostrando o vídeo de trás
+            stub.setBackgroundColor(Color.parseColor("#0B1230"))
+            if ((grande || bthumb.isBlank()) && banner.isNotBlank()) stub.addView(videoBanner(banner), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             else if (bthumb.isNotBlank()) {
                 val img = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
                 covers[bthumb]?.let { img.setImageBitmap(it) } ?: loadCover(bthumb)
                 stub.addView(img, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             }
             // a cor do canhoto fica por cima, meio transparente, pra o nome continuar legível
-            dir.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(70, 0, 0, 0), Color.argb(150, Color.red(cor) / 2, Color.green(cor) / 2, Color.blue(cor) / 2)))
+            dir.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(20, 0, 0, 0), Color.argb(120, 0, 0, 0)))
             stub.addView(dir, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             row.addView(stub, LinearLayout.LayoutParams(largDir, LayoutParams.MATCH_PARENT))
         } else row.addView(dir, LinearLayout.LayoutParams(largDir, LayoutParams.MATCH_PARENT))
