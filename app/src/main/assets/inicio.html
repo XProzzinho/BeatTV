@@ -162,7 +162,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:SG,Roboto,Arial,san
 .f10 .qrw{position:absolute;right:120px;top:110px}
 .f10 .qr{width:310px;box-shadow:0 0 0 4px #22D3EE,0 0 50px #A855F7}
 
-#anu{position:fixed;right:2.6vw;bottom:7vh;width:30vw;z-index:60;display:none;border-radius:1.4vw;overflow:hidden;
+#anu{position:fixed;left:2.6vw;bottom:3.5vh;width:24vw;z-index:60;display:none;border-radius:1.4vw;overflow:hidden;
  background:#0B1430;box-shadow:0 0 0 .25vw rgba(56,189,248,.65),0 1.2vw 3vw rgba(0,0,0,.55);animation:anuEntra .8s ease-out}
 #anu .anuT{font:700 1.15vw sans-serif;color:#BFDBFE;padding:.6vw 1vw;background:linear-gradient(90deg,#1D4ED8,#0B1430);letter-spacing:.03em}
 #anu img{display:block;width:100%}
@@ -202,7 +202,8 @@ addEventListener('resize',fit);addEventListener('load',fit);fit();setInterval(fi
 function $(i){return document.getElementById(i)}
 function setQr(u){lastQr=u||'';document.querySelectorAll('.qrsrc2').forEach(function(im){im.src=u||'';im.style.visibility=u?'visible':'hidden'});$('noqr').style.display=u?'none':'flex';$('qimg').style.visibility=u?'visible':'hidden';$('qbox').querySelector('i').style.display=u?'':'none';if(u)$('qimg').src=u}
 function setWifi(u,n){lastWifi=u||'';lastWifiName=n||'';var tw=document.getElementById('twifi');if(tw){tw.style.display=u?'flex':'none';if(u){document.getElementById('twimg').src=u;document.getElementById('twname').textContent=n}}if(!u){$('wifi').style.display='none';return}$('wimg').src=u;$('wname').textContent=n;$('wifi').style.display='flex'}
-function setAnuncio(u){var a=$('anu');if(!u){a.style.display='none';return}if($('anuImg').src!=u)$('anuImg').src=u;a.style.display='block'}
+function anuPos(){var a=$('anu'),t=$('tbox').innerHTML.trim()!='';a.style.left=t?'auto':'2.6vw';a.style.right=t?'2.6vw':'auto';a.style.bottom=t?'14vh':'3.5vh'}
+function setAnuncio(u){var a=$('anu');anuPos();if(!u){a.style.display='none';return}if($('anuImg').src!=u)$('anuImg').src=u;a.style.display='block'}
 function setLink(u){if(!u){$('lnk').style.display='none';return}$('lnkTxt').textContent=u.replace(/^https?:\/\//,'');$('lnk').style.display='block'}
 function setStatus(t){var h=String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('[TV]','<img src=\"tv.png\" style=\"height:1em;width:1em;vertical-align:-0.12em\">');$('foot').innerHTML=h;var f=document.getElementById('tfoot');if(f)f.innerHTML=h}
 // ---------------- temas de festa (escolhidos no Music Player): só o QR, bem animados
@@ -290,4 +291,6 @@ TLOGO.musica='Music <span style="color:#38BDF8">TV</span>';
 TBG.musica='linear-gradient(135deg,#05070D 0%,#0B1430 45%,#132457 100%)';
 TLOGO.funk='Music <span style="color:#FF0099">TV</span>';TLOGO.arraia='Music <span style="color:#FFD54F">TV</span>';TLOGO.samba='Music <span style="color:#FDE68A">TV</span>';TLOGO.niver='Music <span style="color:#F472B6">TV</span>';TLOGO.rave='Music <span style="color:#A855F7">TV</span>';
 TBG.funk='#0b0b0b';TBG.arraia='#0b1a3a';TBG.samba='#0f5132';TBG.niver='#FDE2F3';TBG.rave='#000';
+
+var _setTheme=setTheme;setTheme=function(k){_setTheme(k);anuPos()};
 </script></body></html>
