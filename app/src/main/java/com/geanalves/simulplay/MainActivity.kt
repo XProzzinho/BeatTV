@@ -937,7 +937,7 @@ class MainActivity : Activity(), Link.Listener {
 
     override fun onSearching() {
         val ip = meuIp()
-        statusText.text = "Procurando o BeatPlay no Wi-Fi…\nAbra o BeatPlay no celular (mesma rede)." +
+        statusText.text = "Procurando o Music Player no Wi-Fi…\nAbra o Music Player no celular (mesma rede)." +
             (if (ip != null) "\nEsta TV na rede: $ip" else "\nEsta TV está sem Wi-Fi")
         titleText.text = ""
         updateOverlay()
