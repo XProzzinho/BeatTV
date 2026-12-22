@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-/* tela inicial do Music TV: um "papel de parede" parado, sem animação (leve pra TV). Visual do SoundBeat: preto, azul e Space Grotesk */
+/* tela inicial do SoundMusic TV: um "papel de parede" parado, sem animação (leve pra TV). Visual do SoundBeat: preto, azul e Space Grotesk */
 @font-face{font-family:SG;src:url(fonts/SpaceGrotesk-Regular.ttf);font-weight:400}
 @font-face{font-family:SG;src:url(fonts/SpaceGrotesk-Medium.ttf);font-weight:500}
 @font-face{font-family:SG;src:url(fonts/SpaceGrotesk-Bold.ttf);font-weight:700 900}
@@ -189,7 +189,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:SG,Roboto,Arial,san
   </div>
  </div>
  <div class="foot" id="foot"></div>
- <div class="logo">Music <span>TV</span></div>
+ <div class="logo">SoundMusic <span>TV</span></div>
 </div>
 <script>
 // cabe na TV: mede a tela de verdade e deixa uma margem (muitas TVs cortam as beiradas)
@@ -235,7 +235,7 @@ var THEMES={
   '<div style="position:absolute;left:84px;top:370px;font-size:28px;color:#FFD1F0;line-height:1.6">'+STEPS+'</div>'+
   '<div class="qrw"><div class="qr">'+TQ+'</div></div>'
 };
-var TLOGO={balada:'Music <span style="color:#A5F3FC">TV</span>',rodeio:'Music <span style="color:#FFC857">TV</span>',verao:'Music <span style="color:#FFE29A">TV</span>',palco:'Music <span style="color:#A78BFA">TV</span>',disco:'Music <span style="color:#ff2fb3">TV</span>'};
+var TLOGO={balada:'SoundMusic <span style="color:#A5F3FC">TV</span>',rodeio:'SoundMusic <span style="color:#FFC857">TV</span>',verao:'SoundMusic <span style="color:#FFE29A">TV</span>',palco:'SoundMusic <span style="color:#A78BFA">TV</span>',disco:'SoundMusic <span style="color:#ff2fb3">TV</span>'};
 var TBG={balada:'radial-gradient(60% 70% at 30% 30%,#3b0764,#0a0414 70%)',rodeio:'linear-gradient(180deg,#1c0f05,#3b1d0b 55%,#5c2e10)',verao:'linear-gradient(180deg,#FF7E5F 0%,#FEB47B 40%,#FFD194 58%,#2BB5C9 58%,#1B8FA6 100%)',palco:'radial-gradient(70% 60% at 50% 100%,#1e1b4b,#05030c 70%)',disco:'linear-gradient(180deg,#12002b,#2d0b4e 60%,#12002b)'};
 var curTheme='',lastQr='',lastWifi='',lastWifiName='';
 function setTheme(k){
@@ -260,7 +260,7 @@ var MORE={
  <div class="mid"><div class="qr">${TQ}</div><div class="steps" style="font-size:26px;font-weight:700">${STEPS}</div></div></div>`,
  arraia:`<div class="f7" style="position:absolute;inset:0">${rep2(30,i=>`<div class="star" style="left:${(i*97)%1280}px;top:${90+(i*41)%260}px;animation-delay:${(i%7)*.3}s"></div>`)}
  <div class="rope" style="top:0"></div>${rep2(28,i=>`<div class="flag" style="left:${i*47}px;top:${8+Math.sin(i/27*Math.PI)*40}px;background:${['#EF4444','#FACC15','#22C55E','#3B82F6','#EC4899','#F97316'][i%6]};animation-delay:-${(i%5)*.3}s"></div>`)}
- <h1>Arraiá do<br>Music TV! 🔥</h1>
+ <h1>Arraiá do<br>SoundMusic TV! 🔥</h1>
  <div class="steps" style="position:absolute;left:84px;top:350px;color:#FFE7B0">${STEPS}</div>
  <div class="qrw"><div class="qr">${TQ}</div></div>
  <div class="fire"><div class="fl"></div><div class="fl" style="width:50px;margin-left:-45px;height:90px;animation-delay:.2s"></div><div class="fl" style="width:50px;margin-left:-5px;height:95px;animation-delay:.35s"></div><div class="log"></div></div></div>`,
@@ -287,9 +287,9 @@ THEMES.musica='<div style="position:absolute;inset:0;background:radial-gradient(
  '<div style="position:absolute;left:90px;top:390px;font-size:30px;line-height:1.7;color:#DBEAFE;max-width:560px">'+STEPS+'</div>'+
  '<div style="position:absolute;right:120px;top:120px;text-align:center"><div class="qr" style="width:340px;box-shadow:0 0 0 6px #3B82F6,0 0 50px rgba(56,189,248,.6),0 30px 80px rgba(0,0,0,.6)">'+TQ+'</div>'+
  '<div style="margin-top:22px;font-size:26px;font-weight:900;color:#fff">Peça sua música 🎶</div></div>';
-TLOGO.musica='Music <span style="color:#38BDF8">TV</span>';
+TLOGO.musica='SoundMusic <span style="color:#38BDF8">TV</span>';
 TBG.musica='linear-gradient(135deg,#05070D 0%,#0B1430 45%,#132457 100%)';
-TLOGO.funk='Music <span style="color:#FF0099">TV</span>';TLOGO.arraia='Music <span style="color:#FFD54F">TV</span>';TLOGO.samba='Music <span style="color:#FDE68A">TV</span>';TLOGO.niver='Music <span style="color:#F472B6">TV</span>';TLOGO.rave='Music <span style="color:#A855F7">TV</span>';
+TLOGO.funk='SoundMusic <span style="color:#FF0099">TV</span>';TLOGO.arraia='SoundMusic <span style="color:#FFD54F">TV</span>';TLOGO.samba='SoundMusic <span style="color:#FDE68A">TV</span>';TLOGO.niver='SoundMusic <span style="color:#F472B6">TV</span>';TLOGO.rave='SoundMusic <span style="color:#A855F7">TV</span>';
 TBG.funk='#0b0b0b';TBG.arraia='#0b1a3a';TBG.samba='#0f5132';TBG.niver='#FDE2F3';TBG.rave='#000';
 
 var _setTheme=setTheme;setTheme=function(k){_setTheme(k);anuPos()};
