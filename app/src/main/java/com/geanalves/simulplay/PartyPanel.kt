@@ -470,11 +470,15 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             text = ini; gravity = Gravity.CENTER; textSize = if (grande) 24f else 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor); setStroke(dp(2), Color.WHITE) }
         }, LinearLayout.LayoutParams(dp(av), dp(av)))
-        dir.addView(text("PEDIDO POR\n$nome", if (grande) 15f else 9f, Color.WHITE, true).apply {
+        // pedido pelo app ("Gean · SoundMusic"): o nome no carimbo e o app embaixo
+        val quemApp = nome.split(" · ", limit = 2)
+        dir.addView(text("PEDIDO POR\n${quemApp[0]}", if (grande) 15f else 9f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; rotation = -6f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             background = GradientDrawable().apply { cornerRadius = dp(6).toFloat(); setStroke(dp(if (grande) 2 else 1), Color.WHITE) }
             setPadding(dp(6), dp(2), dp(6), dp(2))
         }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 8 else 4) })
+        if (quemApp.size > 1) dir.addView(text("pelo " + quemApp[1], if (grande) 12f else 8f, Color.WHITE, false).apply { gravity = Gravity.CENTER; alpha = 0.85f; maxLines = 1 },
+            LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 6 else 2) })
         row.addView(dir, LinearLayout.LayoutParams(dp(if (grande) 190 else 96), LayoutParams.MATCH_PARENT))
         if (curtida) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(3), Color.parseColor("#EC4899")) }
         else if (now && !grande) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(2), cor) }
