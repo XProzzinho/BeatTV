@@ -430,12 +430,15 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** um ingresso: à esquerda a música (fundo claro), à direita o canhoto colorido "PEDIDO POR FULANO" */
-    private fun ingresso(title: String, sub: String, by: String, kicker: String, grande: Boolean, now: Boolean, likes: Int = 0, curtida: Boolean = false): View {
+    private fun ingresso(title: String, sub: String, by: String, kicker: String, grande: Boolean, now: Boolean, likes: Int = 0, curtida: Boolean = false,
+                         banner: String = "", bthumb: String = ""): View {
         val (ini, cor) = avatarFor(by)
+        // "Gean · 💎 Diamante": o nome em cima e o nível do Premium embaixo
+        val partes = by.split(" · ", limit = 2)
         val nome = when {
             by.isBlank() -> "ALGUÉM"
             by.startsWith("DJ") || by.contains("automátic") -> "DJ AUTOMÁTICO"
-            else -> by.trim().substringBefore(' ').uppercase()
+            else -> partes[0].trim().substringBefore(' ').uppercase() + (partes.getOrNull(1)?.let { " · $it" } ?: "")
         }
         val r = if (grande) 22 else 14
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; elevation = dp(6).toFloat() }
@@ -480,12 +483,65 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             background = GradientDrawable().apply { cornerRadius = dp(6).toFloat(); setStroke(dp(if (grande) 2 else 1), Color.WHITE) }
             setPadding(dp(6), dp(2), dp(6), dp(2))
         }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 8 else 4) })
-        if (quemApp.size > 1) dir.addView(text("pelo " + quemApp[1], if (grande) 12f else 8f, Color.WHITE, false).apply { gravity = Gravity.CENTER; alpha = 0.85f; maxLines = 1 },
-            LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 6 else 2) })
-        row.addView(dir, LinearLayout.LayoutParams(dp(if (grande) 190 else 96), LayoutParams.MATCH_PARENT))
+        if (quemApp.size > 1) {
+            val nv = quemApp[1].trim()
+            val premium = nv.contains("Prata") || nv.contains("Ouro") || nv.contains("Diamante")
+            dir.addView(text(if (premium) "PREMIUM " + nv.uppercase() else "pelo $nv", if (grande) 12f else 8f, Color.WHITE, premium).apply {
+                gravity = Gravity.CENTER; alpha = if (premium) 1f else 0.85f; maxLines = 1
+                if (premium) { setShadowLayer(dp(3).toFloat(), 0f, 0f, Color.BLACK)
+                    background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(Color.argb(120, 0, 0, 0)) }; setPadding(dp(6), dp(1), dp(6), dp(1)) }
+            }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (grande) 6 else 2) })
+        }
+        val largDir = dp(if (grande) 190 else 96)
+        if (banner.isNotBlank() || bthumb.isNotBlank()) {
+            // banner de quem pediu atrás do canhoto: vídeo no ingresso grande do meio, foto na lista do lado
+            val rr = dp(r).toFloat()
+            val stub = FrameLayout(context).apply {
+                clipToOutline = true
+                outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(-dp(r + 4), 0, v.width, v.height, rr) }
+                }
+            }
+            if (grande && banner.isNotBlank()) stub.addView(videoBanner(banner), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            else if (bthumb.isNotBlank()) {
+                val img = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+                covers[bthumb]?.let { img.setImageBitmap(it) } ?: loadCover(bthumb)
+                stub.addView(img, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            }
+            // a cor do canhoto fica por cima, meio transparente, pra o nome continuar legível
+            dir.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(70, 0, 0, 0), Color.argb(150, Color.red(cor) / 2, Color.green(cor) / 2, Color.blue(cor) / 2)))
+            stub.addView(dir, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            row.addView(stub, LinearLayout.LayoutParams(largDir, LayoutParams.MATCH_PARENT))
+        } else row.addView(dir, LinearLayout.LayoutParams(largDir, LayoutParams.MATCH_PARENT))
         if (curtida) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(3), Color.parseColor("#EC4899")) }
         else if (now && !grande) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(2), cor) }
         return row
+    }
+
+    /** o vídeo do banner rodando mudo, em loop, cortado pra preencher */
+    private fun videoBanner(url: String): View = android.view.TextureView(context).apply {
+        var mp: android.media.MediaPlayer? = null
+        fun acerta(vw: Int, vh: Int) {
+            if (vw <= 0 || vh <= 0 || width <= 0 || height <= 0) return
+            val s = maxOf(width.toFloat() / vw, height.toFloat() / vh)
+            setTransform(android.graphics.Matrix().apply { setScale(vw * s / width, vh * s / height, width / 2f, height / 2f) })
+        }
+        surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                try {
+                    mp = android.media.MediaPlayer().apply {
+                        setDataSource(url); setSurface(android.view.Surface(st)); isLooping = true; setVolume(0f, 0f)
+                        setOnVideoSizeChangedListener { _, vw, vh -> acerta(vw, vh) }
+                        setOnPreparedListener { it.start(); acerta(it.videoWidth, it.videoHeight) }
+                        setOnErrorListener { _, _, _ -> true }
+                        prepareAsync()
+                    }
+                } catch (_: Exception) {}
+            }
+            override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) { mp?.let { acerta(it.videoWidth, it.videoHeight) } }
+            override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean { try { mp?.release() } catch (_: Exception) {}; mp = null; return true }
+            override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
+        }
     }
 
     /** pedido novo: o ingresso aparece GRANDE no meio da tela (música e quem pediu), depois entra a lista */
@@ -502,7 +558,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         })
         val quando = if (now) "começa agora" else "toca em ${fmt(nw.optLong("in"))}"
         c.addView(ingresso(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), by,
-            "♪ PEDIDO DE ${by.uppercase()}", true, now), LinearLayout.LayoutParams(dp(560), LayoutParams.WRAP_CONTENT))
+            "♪ PEDIDO DE ${by.split(" · ")[0].uppercase()}", true, now, banner = nw.optString("banner"), bthumb = nw.optString("bthumb")), LinearLayout.LayoutParams(dp(560), LayoutParams.WRAP_CONTENT))
         centro = c
         addView(c, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         c.alpha = 0f; c.scaleX = 0.7f; c.scaleY = 0.7f
@@ -709,14 +765,15 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         if (faixa != null) fila.addView(faixa, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(26) })
         val rows = ArrayList<View>()
         val tn = now.optString("title")
-        rows += ingresso(songName(tn), artista(tn), now.optString("by"), "▶ AGORA NO PALCO", false, true, now.optInt("likes"), curtida == 0)
+        rows += ingresso(songName(tn), artista(tn), now.optString("by"), "▶ AGORA NO PALCO", false, true, now.optInt("likes"), curtida == 0,
+            bthumb = now.optString("bthumb"))
         val items = j.optJSONArray("items")
         for (k in 0 until minOf(4, items?.length() ?: 0)) items!!.optJSONObject(k)?.let {
             val t = it.optString("title")
             val dest = k == newIdx && android.os.SystemClock.elapsedRealtime() < forceUntil
             rows += ingresso(songName(t), listOf(artista(t), "em ${fmt(it.optLong("in"))}").filter { x -> x.isNotBlank() }.joinToString(" · "),
                 it.optString("by"), (if (dest) "★ NOVO · " else "") + "Nº " + String.format("%02d", k + 1), false, dest,
-                it.optInt("likes"), curtida == k + 1)
+                it.optInt("likes"), curtida == k + 1, bthumb = it.optString("bthumb"))
         }
         rows.forEach { fila.addView(it, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }) }
         removeCallbacks(hideReq); req.animate().cancel(); req.visibility = View.GONE
