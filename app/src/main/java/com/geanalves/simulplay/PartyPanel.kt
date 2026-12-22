@@ -486,7 +486,10 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         if (quemApp.size > 1) {
             val nv = quemApp[1].trim()
             val premium = nv.contains("Prata") || nv.contains("Ouro") || nv.contains("Diamante")
-            dir.addView(text(if (premium) "PREMIUM " + nv.uppercase() else "pelo $nv", if (grande) 12f else 8f, Color.WHITE, premium).apply {
+            val embP = if (premium) emblemaDe(nv) else null
+            if (embP != null) dir.addView(ImageView(context).apply { setImageResource(embP) },
+                LinearLayout.LayoutParams(dp(if (grande) 58 else 34), dp(if (grande) 58 else 34)).apply { topMargin = dp(if (grande) 6 else 2) })
+            else dir.addView(text(if (premium) "PREMIUM " + nv.uppercase() else "pelo $nv", if (grande) 12f else 8f, Color.WHITE, premium).apply {
                 gravity = Gravity.CENTER; alpha = if (premium) 1f else 0.85f; maxLines = 1
                 if (premium) { setShadowLayer(dp(3).toFloat(), 0f, 0f, Color.BLACK)
                     background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(Color.argb(120, 0, 0, 0)) }; setPadding(dp(6), dp(1), dp(6), dp(1)) }
@@ -518,6 +521,14 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         if (curtida) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(3), Color.parseColor("#EC4899")) }
         else if (now && !grande) row.background = GradientDrawable().apply { cornerRadius = dp(r + 2).toFloat(); setStroke(dp(2), cor) }
         return row
+    }
+
+    /** o escudo do nível do Premium (Silver, Gold ou Diamond) */
+    private fun emblemaDe(nivel: String): Int? = when {
+        nivel.contains("Diamante") -> R.drawable.emblema_diamante
+        nivel.contains("Ouro") -> R.drawable.emblema_ouro
+        nivel.contains("Prata") -> R.drawable.emblema_prata
+        else -> null
     }
 
     /** cartaz do pedido pelo app: o banner da conta ocupando tudo, o nome, o nível do Premium e a música */
@@ -554,7 +565,9 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         qn.addView(text("PEDIDO DE", 12f, Color.parseColor("#CBD5E1"), true).apply { letterSpacing = 0.2f })
         qn.addView(text(nome.ifBlank { "Alguém" }, 34f, Color.WHITE, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
         topo.addView(qn, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        if (nivel.isNotBlank()) topo.addView(text("PREMIUM  " + nivel.uppercase(), 15f, Color.parseColor(corNv), true).apply {
+        val emb = emblemaDe(nivel)
+        if (emb != null) topo.addView(ImageView(context).apply { setImageResource(emb); elevation = dp(6).toFloat() }, LinearLayout.LayoutParams(dp(104), dp(104)).apply { topMargin = -dp(14) })
+        else if (nivel.isNotBlank()) topo.addView(text("PREMIUM  " + nivel.uppercase(), 15f, Color.parseColor(corNv), true).apply {
             letterSpacing = 0.08f; setPadding(dp(14), dp(7), dp(14), dp(7))
             background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(Color.argb(150, 0, 0, 0)); setStroke(dp(2), Color.parseColor(corNv)) }
         })
