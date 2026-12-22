@@ -137,6 +137,29 @@ class MainActivity : Activity(), Link.Listener {
 
     // estado do YouTube vindo da página
     private var ytState = -1
+    private lateinit var capaLoad: FrameLayout
+    private lateinit var capaImg: ImageView
+    private lateinit var capaTitulo: TextView
+    private var capaId = ""
+    /** mostra a capa de "carregando" da música do YouTube (some quando o vídeo começa) */
+    private fun mostraCapa(id: String, titulo: String) {
+        if (!::capaLoad.isInitialized) return
+        capaTitulo.text = titulo
+        capaLoad.visibility = View.VISIBLE
+        if (id != capaId) {
+            capaId = id; capaImg.setImageDrawable(null)
+            Thread {
+                val bmp = try {
+                    val c = java.net.URL("https://i.ytimg.com/vi/$id/hqdefault.jpg").openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 5000; c.readTimeout = 7000
+                    val b = c.inputStream.use { it.readBytes() }
+                    android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)
+                } catch (_: Exception) { null }
+                ui.post { if (capaId == id && bmp != null) capaImg.setImageBitmap(bmp) }
+            }.start()
+        }
+    }
+    private fun escondeCapa() { if (::capaLoad.isInitialized && capaLoad.visibility != View.GONE) capaLoad.animate().alpha(0f).setDuration(350).withEndAction { capaLoad.visibility = View.GONE; capaLoad.alpha = 1f }.start() }
     private var ytPos = 0L
     private var ytPosAt = 0L
     private var ytDur = 0L
@@ -265,6 +288,23 @@ class MainActivity : Activity(), Link.Listener {
         musicMode = prefs.getBoolean("music_mode", false)
         root.addView(webAlt, webLp())
         root.addView(web, webLp())
+        // enquanto o YouTube carrega: a capa da música, o nome e "carregando" (em vez da tela preta)
+        capaLoad = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A1430")); visibility = View.GONE }
+        capaImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0.55f }
+        capaLoad.addView(capaImg, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        capaLoad.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(60, 0, 0, 0), Color.argb(200, 5, 10, 30))) },
+            FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        val lcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        lcol.addView(android.widget.ProgressBar(this).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8")) },
+            LinearLayout.LayoutParams((56 * resources.displayMetrics.density).toInt(), (56 * resources.displayMetrics.density).toInt()))
+        capaTitulo = TextView(this).apply { textSize = 30f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; maxLines = 2
+            setShadowLayer(12f, 0f, 2f, Color.BLACK); setPadding(0, (20 * resources.displayMetrics.density).toInt(), 0, (6 * resources.displayMetrics.density).toInt()) }
+        lcol.addView(capaTitulo, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        lcol.addView(TextView(this).apply { text = "Carregando a música…"; textSize = 18f; setTextColor(Color.parseColor("#9CC8FF")); gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        capaLoad.addView(lcol, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER).apply {
+            leftMargin = (80 * resources.displayMetrics.density).toInt(); rightMargin = leftMargin })
+        root.addView(capaLoad, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
         // tela do modo só música: capa, nome e como voltar pro vídeo (cobre o player escondido)
         musicView = FrameLayout(this).apply {
@@ -952,7 +992,7 @@ class MainActivity : Activity(), Link.Listener {
 
     override fun onSearching() {
         val ip = meuIp()
-        statusText.text = "Procurando o Music Player no Wi-Fi…\nAbra o Music Player no celular (mesma rede)." +
+        statusText.text = "Procurando o SoundMusic no Wi-Fi…\nAbra o SoundMusic no celular (mesma rede)." +
             (if (ip != null) "\nEsta TV na rede: $ip" else "\nEsta TV está sem Wi-Fi")
         titleText.text = ""
         updateOverlay()
@@ -978,6 +1018,7 @@ class MainActivity : Activity(), Link.Listener {
     }
 
     override fun onDisconnected() {
+        if (::capaLoad.isInitialized) capaLoad.visibility = View.GONE
         audio.stop()
         setMirror(false, 0, 0, 300)
         caixinha.hide()
@@ -1001,6 +1042,7 @@ class MainActivity : Activity(), Link.Listener {
                 }
             }
             "stop" -> {
+                if (::capaLoad.isInitialized) capaLoad.visibility = View.GONE
                 endFade()
                 stopMedia()
                 statusText.text = "Conectado a $phoneName\nEsperando você mandar algo pelo celular"
@@ -1094,10 +1136,13 @@ class MainActivity : Activity(), Link.Listener {
             }
             val id = url.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             ytId = id
+            // de uma música pra outra o clipe antigo fica na tela; sem nada tocando antes, mostra a capa
+            if (!ytToYt) mostraCapa(id, title.substringBefore(" (").substringBefore(" [").trim())
             ytPrimed = false; ytHoldUntil = 0
             web.avisaTamanho()
             if (web.ready) web.evaluateJavascript("load('$id')", null) else web.pending = id
         } else {
+            escondeCapa()
             // cabeçalhos que o site exige (Referer, cookies...)
             val headers = mutableMapOf<String, String>()
             j.optJSONObject("headers")?.let { h -> h.keys().forEach { k -> headers[k] = h.optString(k) } }
@@ -1340,6 +1385,7 @@ class MainActivity : Activity(), Link.Listener {
             ui.post {
                 if (owner !== web) return@post
                 ytState = st
+                if (st == 1) escondeCapa()
                 ytPos = posMs.toLong()
                 ytPosAt = t
                 if (durMs > 0) ytDur = durMs.toLong()
