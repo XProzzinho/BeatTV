@@ -70,7 +70,39 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** a lista do celular: baixa as novas e apaga as que saíram. cantos = as pequenas (BeatPlay antigo não manda: usa todas) */
-    fun prepara(host: String, ids: JSONArray, cantos: JSONArray?) {
+    // ---------------------------------------------------------------- vídeo do SoundMusic (animação com o QR do link)
+    @Volatile var promoLink = ""
+    private var promoWeb: android.webkit.WebView? = null
+    private fun qrData(texto: String): String = try {
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode(texto, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 1, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M))
+        val n = m.width; val k = maxOf(1, 600 / n)
+        val b = Bitmap.createBitmap(n * k, n * k, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b); c.drawColor(Color.WHITE)
+        val p = android.graphics.Paint().apply { color = Color.rgb(11, 20, 48) }
+        for (y in 0 until n) for (x in 0 until n) if (m.get(x, y)) c.drawRect((x * k).toFloat(), (y * k).toFloat(), ((x + 1) * k).toFloat(), ((y + 1) * k).toFloat(), p)
+        val o = java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o)
+        "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)
+    } catch (_: Throwable) { "" }
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun mostraPromo() {
+        val link = promoLink
+        val w = promoWeb ?: try {
+            android.webkit.WebView(context).apply {
+                settings.javaScriptEnabled = true; isFocusable = false; setBackgroundColor(Color.rgb(5, 7, 13))
+                webViewClient = object : android.webkit.WebViewClient() {
+                    override fun onPageFinished(v: android.webkit.WebView?, u: String?) { v?.evaluateJavascript("setQr('${qrData(promoLink)}');recomeca();", null) }
+                }
+                loadUrl("file:///android_asset/promo/promo.html")
+            }.also { promoWeb = it; addView(it, indexOfChild(barra), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
+        } catch (_: Throwable) { null } ?: return
+        w.visibility = View.VISIBLE
+        w.evaluateJavascript("setQr('${qrData(link)}');recomeca();", null)
+    }
+    private fun escondePromo() { promoWeb?.visibility = View.GONE }
+
+    fun prepara(host: String, ids: JSONArray, cantos: JSONArray?, promo: String? = null) {
+        if (promo != null) promoLink = promo
         val l = (0 until ids.length()).map { ids.optString(it) }.filter { valido(it) }
         val c = if (cantos == null) l else (0 until cantos.length()).map { cantos.optString(it) }.filter { valido(it) }
         if (c != lista) { lista = c; escondeCanto() }
@@ -82,6 +114,18 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
 
     fun mostra(host: String, id: String, ms: Long) {
         if (!valido(id)) return
+        if (id == "promo") {
+            if (promoLink.isBlank()) return
+            atual = id
+            minimo = SystemClock.elapsedRealtime() + ms
+            limite = minimo + 20_000
+            escondeCanto()
+            img.setImageDrawable(null); fundo.background = null
+            visibility = View.VISIBLE
+            mostraPromo()
+            return
+        }
+        escondePromo()
         atual = id
         // segurança: se o vídeo não começar nunca, o anúncio não fica preso na tela
         minimo = SystemClock.elapsedRealtime() + ms
@@ -128,7 +172,7 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
 
     fun some() {
         val estava = naTela
-        atual = ""; visibility = View.GONE; img.setImageDrawable(null); fundo.background = null
+        atual = ""; visibility = View.GONE; img.setImageDrawable(null); fundo.background = null; escondePromo()
         if (estava) aoSair?.invoke()
     }
 
