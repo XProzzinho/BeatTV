@@ -87,22 +87,28 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
     private fun mostraPromo() {
         val link = promoLink
-        val w = promoWeb ?: try {
+        val w = promoWeb ?: criaPromo() ?: return
+        w.visibility = View.VISIBLE
+        w.evaluateJavascript("setQr('${qrData(link)}');recomeca();", null)
+    }
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun criaPromo(): android.webkit.WebView? {
+        return try {
             android.webkit.WebView(context).apply {
                 settings.javaScriptEnabled = true; isFocusable = false; setBackgroundColor(Color.rgb(5, 7, 13))
                 webViewClient = object : android.webkit.WebViewClient() {
-                    override fun onPageFinished(v: android.webkit.WebView?, u: String?) { v?.evaluateJavascript("setQr('${qrData(promoLink)}');recomeca();", null) }
+                    override fun onPageFinished(v: android.webkit.WebView?, u: String?) { v?.evaluateJavascript("setQr('${qrData(promoLink)}');", null) }
                 }
                 loadUrl("file:///android_asset/promo/promo.html")
             }.also { promoWeb = it; addView(it, indexOfChild(barra), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
-        } catch (_: Throwable) { null } ?: return
-        w.visibility = View.VISIBLE
-        w.evaluateJavascript("setQr('${qrData(link)}');recomeca();", null)
+        } catch (_: Throwable) { null }
     }
     private fun escondePromo() { promoWeb?.visibility = View.GONE }
 
     fun prepara(host: String, ids: JSONArray, cantos: JSONArray?, promo: String? = null) {
         if (promo != null) promoLink = promo
+        // já deixa o vídeo carregado escondido: na hora de passar ele entra liso, sem travar nem cortar o começo
+        if (promoLink.isNotBlank()) Handler(Looper.getMainLooper()).post { if (promoWeb == null) { criaPromo(); promoWeb?.visibility = View.GONE } }
         val l = (0 until ids.length()).map { ids.optString(it) }.filter { valido(it) }
         val c = if (cantos == null) l else (0 until cantos.length()).map { cantos.optString(it) }.filter { valido(it) }
         if (c != lista) { lista = c; escondeCanto() }
