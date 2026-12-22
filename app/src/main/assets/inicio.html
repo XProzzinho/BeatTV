@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-/* tela inicial do BeatTV: um "papel de parede" parado, sem animação (leve pra TV). Visual do SoundBeat: preto, azul e Space Grotesk */
+/* tela inicial do Music TV: um "papel de parede" parado, sem animação (leve pra TV). Visual do SoundBeat: preto, azul e Space Grotesk */
 @font-face{font-family:SG;src:url(fonts/SpaceGrotesk-Regular.ttf);font-weight:400}
 @font-face{font-family:SG;src:url(fonts/SpaceGrotesk-Medium.ttf);font-weight:500}
 @font-face{font-family:SG;src:url(fonts/SpaceGrotesk-Bold.ttf);font-weight:700 900}
@@ -252,7 +252,7 @@ var MORE={
  <div class="mid"><div class="qr">${TQ}</div><div class="steps" style="font-size:26px;font-weight:700">${STEPS}</div></div></div>`,
  arraia:`<div class="f7" style="position:absolute;inset:0">${rep2(30,i=>`<div class="star" style="left:${(i*97)%1280}px;top:${90+(i*41)%260}px;animation-delay:${(i%7)*.3}s"></div>`)}
  <div class="rope" style="top:0"></div>${rep2(28,i=>`<div class="flag" style="left:${i*47}px;top:${8+Math.sin(i/27*Math.PI)*40}px;background:${['#EF4444','#FACC15','#22C55E','#3B82F6','#EC4899','#F97316'][i%6]};animation-delay:-${(i%5)*.3}s"></div>`)}
- <h1>Arraiá do<br>BeatTV! 🔥</h1>
+ <h1>Arraiá do<br>Music TV! 🔥</h1>
  <div class="steps" style="position:absolute;left:84px;top:350px;color:#FFE7B0">${STEPS}</div>
  <div class="qrw"><div class="qr">${TQ}</div></div>
  <div class="fire"><div class="fl"></div><div class="fl" style="width:50px;margin-left:-45px;height:90px;animation-delay:.2s"></div><div class="fl" style="width:50px;margin-left:-5px;height:95px;animation-delay:.35s"></div><div class="log"></div></div></div>`,
