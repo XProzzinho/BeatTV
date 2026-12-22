@@ -140,16 +140,34 @@ class Anuncio(ctx: Context) : FrameLayout(ctx) {
         promoBar?.animate()?.cancel()
     }
 
-    fun prepara(host: String, ids: JSONArray, cantos: JSONArray?, promo: String? = null) {
+    /** o anúncio de baixar o app (o do link, feito no painel): também aparece na tela da festa */
+    var divulga = ""
+    /** avisa a tela da festa (imagem em data URL, ou "" pra tirar) */
+    var aoDivulga: ((String) -> Unit)? = null
+    private var divulgaFeito = "-"
+    private fun confereDivulga() {
+        val id = divulga
+        val f = if (id.isEmpty()) null else File(pasta, id).takeIf { it.isFile && it.length() > 0 }
+        val chave = if (f == null) "" else "$id:${f.length()}"
+        if (chave == divulgaFeito) return
+        divulgaFeito = chave
+        val url = if (f == null) "" else "data:image/jpeg;base64," + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
+        Handler(Looper.getMainLooper()).post { aoDivulga?.invoke(url) }
+    }
+
+    fun prepara(host: String, ids: JSONArray, cantos: JSONArray?, promo: String? = null, divulgaId: String? = null) {
         if (promo != null) promoLink = promo
+        if (divulgaId != null) divulga = if (valido(divulgaId)) divulgaId else ""
         // já deixa o vídeo carregado escondido: na hora de passar ele entra liso, sem travar nem cortar o começo
         if (promoLink.isNotBlank()) Handler(Looper.getMainLooper()).post { criaPromo(); acertaQr() }
         val l = (0 until ids.length()).map { ids.optString(it) }.filter { valido(it) }
         val c = if (cantos == null) l else (0 until cantos.length()).map { cantos.optString(it) }.filter { valido(it) }
         if (c != lista) { lista = c; escondeCanto() }
         rede.execute {
-            pasta.listFiles()?.forEach { if (it.name !in l) it.delete() }
-            l.forEach { baixa(host, it) }
+            val todos = if (valido(divulga) && divulga !in l) l + divulga else l
+            pasta.listFiles()?.forEach { if (it.name !in todos) it.delete() }
+            todos.forEach { baixa(host, it) }
+            confereDivulga()
         }
     }
 

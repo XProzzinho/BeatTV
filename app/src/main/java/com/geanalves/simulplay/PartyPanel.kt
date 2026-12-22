@@ -147,13 +147,15 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     var onHomeData: (() -> Unit)? = null
 
     /** comandos pra página da tela inicial: QR da festa (vazio = festa desligada) e Wi-Fi */
+    /** anúncio de baixar o app na tela da festa (data URL; vazio = sem anúncio) */
+    var divulgaImg = ""
     fun homeJs(): String {
         val q = if (partyOn) idleQrData else ""
         val w = if (partyOn) idleWifiData else ""
         val link = if (partyOn && idleQrData.isNotEmpty()) qrUrl else ""
         // festa ligada: a TV vai direto pra tela da festa (o tema escolhido, ou a tela azul padrão com o QR grande)
         val theme = if (partyOn) webTheme.ifEmpty { "musica" } else ""
-        return "setQr('$q');setWifi('$w', ${JSONObject.quote("Aponte a câmera e conecte")});setLink(${JSONObject.quote(link)});setTheme('$theme');"
+        return "setQr('$q');setWifi('$w', ${JSONObject.quote("Aponte a câmera e conecte")});setLink(${JSONObject.quote(link)});setTheme('$theme');setAnuncio('${if (partyOn) divulgaImg else ""}');"
     }
     private val rCornerStep = TextView(ctx)
     private var cornerStep = -1

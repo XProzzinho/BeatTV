@@ -434,6 +434,7 @@ class MainActivity : Activity(), Link.Listener {
         // anúncio entre as músicas: cobre tudo enquanto o próximo vídeo carrega
         anuncio = Anuncio(this)
         anuncio.aoSair = { party.barraNoAnuncio(null) }
+        anuncio.aoDivulga = { url -> party.divulgaImg = url; pushHome() }
         val m = (24 * resources.displayMetrics.density).toInt()
         root.addView(anuncio.canto, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { topMargin = m; leftMargin = m })
         root.addView(anuncio, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -1033,7 +1034,7 @@ class MainActivity : Activity(), Link.Listener {
                 player.trackSelectionParameters = b.build()
             }
             "party" -> party.update(j)
-            "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray(), j.optJSONArray("cantos"), if (j.has("promo")) j.optString("promo") else null) }
+            "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray(), j.optJSONArray("cantos"), if (j.has("promo")) j.optString("promo") else null, if (j.has("divulga")) j.optString("divulga") else null) }
             "mirror" -> setMirror(j.optBoolean("on"), j.optInt("w"), j.optInt("h"), j.optInt("delay", 300))
             "audio" -> {
                 val h = host ?: return
