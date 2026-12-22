@@ -518,6 +518,53 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         return row
     }
 
+    /** cartaz do pedido pelo app: o banner da conta ocupando tudo, o nome, o nível do Premium e a música */
+    private fun cartaz(musica: String, sub: String, nome: String, nivel: String, banner: String, bthumb: String): View {
+        val (ini, cor) = avatarFor(nome)
+        val (c1, c2, corNv) = when {
+            nivel.contains("Diamante") -> Triple("#0E7490", "#4C1D95", "#A5F3FC")
+            nivel.contains("Ouro") -> Triple("#B45309", "#78350F", "#FDE68A")
+            nivel.contains("Prata") -> Triple("#4B5563", "#111827", "#E5E7EB")
+            else -> Triple("#1D4ED8", "#0B1A4A", "#BFDBFE")
+        }
+        val raio = dp(28).toFloat()
+        val f = FrameLayout(context).apply {
+            elevation = dp(12).toFloat(); clipToOutline = true
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor(c1), Color.parseColor(c2))).apply { cornerRadius = raio }
+            outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, raio) } }
+        }
+        // o banner da conta no fundo (vídeo; se não der, a foto dele)
+        if (banner.isNotBlank()) f.addView(videoBanner(banner), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        else if (bthumb.isNotBlank()) f.addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP
+            covers[bthumb]?.let { setImageBitmap(it) } ?: loadCover(bthumb) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        f.addView(View(context).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.argb(40, 0, 0, 0), Color.argb(90, 0, 0, 0), Color.argb(225, 0, 0, 0))) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        f.addView(View(context).apply { background = GradientDrawable().apply { cornerRadius = raio; setStroke(dp(3), Color.parseColor(corNv)) } },
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(30), dp(26), dp(30), dp(26)) }
+        // topo: a bolinha com a inicial, o nome da conta e o nível
+        val topo = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topo.addView(TextView(context).apply {
+            text = ini; gravity = Gravity.CENTER; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor); setStroke(dp(3), Color.parseColor(corNv)) }
+        }, LinearLayout.LayoutParams(dp(68), dp(68)).apply { rightMargin = dp(16) })
+        val qn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        qn.addView(text("PEDIDO DE", 12f, Color.parseColor("#CBD5E1"), true).apply { letterSpacing = 0.2f })
+        qn.addView(text(nome.ifBlank { "Alguém" }, 34f, Color.WHITE, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
+        topo.addView(qn, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        if (nivel.isNotBlank()) topo.addView(text("PREMIUM  " + nivel.uppercase(), 15f, Color.parseColor(corNv), true).apply {
+            letterSpacing = 0.08f; setPadding(dp(14), dp(7), dp(14), dp(7))
+            background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(Color.argb(150, 0, 0, 0)); setStroke(dp(2), Color.parseColor(corNv)) }
+        })
+        col.addView(topo, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        // embaixo: a música pedida
+        col.addView(text("♪  " + musica, 30f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(8).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
+        if (sub.isNotBlank()) col.addView(text(sub, 16f, Color.parseColor("#E2E8F0"), false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0) })
+        f.addView(col, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        return f
+    }
+
     /** o vídeo do banner rodando mudo, em loop, cortado pra preencher */
     private fun videoBanner(url: String): View = android.view.TextureView(context).apply {
         var mp: android.media.MediaPlayer? = null
@@ -557,7 +604,13 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             letterSpacing = 0.15f; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(0, 0, 0, dp(10))
         })
         val quando = if (now) "começa agora" else "toca em ${fmt(nw.optLong("in"))}"
-        c.addView(ingresso(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), by,
+        // pedido pelo app SoundMusic (com conta e nível): o cartaz grande com o banner da pessoa
+        val partesBy = by.split(" · ", limit = 2)
+        if (partesBy.size > 1 || nw.optString("banner").isNotBlank()) {
+            c.addView(cartaz(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), partesBy[0].trim(),
+                partesBy.getOrNull(1)?.trim().orEmpty(), nw.optString("banner"), nw.optString("bthumb")),
+                LinearLayout.LayoutParams(dp(640), dp(360)))
+        } else c.addView(ingresso(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), by,
             "♪ PEDIDO DE ${by.split(" · ")[0].uppercase()}", true, now, banner = nw.optString("banner"), bthumb = nw.optString("bthumb")), LinearLayout.LayoutParams(dp(560), LayoutParams.WRAP_CONTENT))
         centro = c
         addView(c, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
