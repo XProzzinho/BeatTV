@@ -155,8 +155,12 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val link = if (partyOn && idleQrData.isNotEmpty()) qrUrl else ""
         // festa ligada: a TV vai direto pra tela da festa (o tema escolhido, ou a tela azul padrão com o QR grande)
         val theme = if (partyOn) webTheme.ifEmpty { "musica" } else ""
-        return "setQr('$q');setWifi('$w', ${JSONObject.quote("Aponte a câmera e conecte")});setLink(${JSONObject.quote(link)});setTheme('$theme');setAnuncio('${if (partyOn) divulgaImg else ""}');"
+        val bar = if (partyOn) JSONObject.quote(barNome) else "''"
+        return "if(window.setBar)setBar($bar, ${partyOn && barFechado});" + "setQr('$q');setWifi('$w', ${JSONObject.quote("Aponte a câmera e conecte")});setLink(${JSONObject.quote(link)});setTheme('$theme');setAnuncio('${if (partyOn) divulgaImg else ""}');"
     }
+    /** modo bar: nome do bar no topo da tela da festa e aviso de pedidos fechados */
+    private var barNome = ""
+    private var barFechado = false
     private val rCornerStep = TextView(ctx)
     private var cornerStep = -1
     private val qrInfo = LinearLayout(ctx)   // passo a passo do QR: aparece 20 s a cada 2 min
@@ -1275,6 +1279,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             wifiName.text = j.optString("wifiName")
             pushIdleQr()
         }
+        val bn = j.optString("bar"); val bf = j.optBoolean("fechado")
+        if (bn != barNome || bf != barFechado) { barNome = bn; barFechado = bf; pushIdleQr() }
         setIdle(j.optBoolean("idle") && url.isNotBlank())
         fillRadio(j)
         fillRank(j.optJSONObject("rank"))
