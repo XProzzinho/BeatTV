@@ -88,5 +88,12 @@ class ScreensTest {
         pp.setVideo(true)
         a.onMessage(curtiu(2)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1300))
         shot(root, "tv_10_curtiu")
+        // pedido pelo app com conta Premium: o cartaz com o nome, o nível e a música
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16000))
+        pp.setVideo(true)
+        a.onMessage(party(30).put("new", JSONObject().put("seq", 30).put("title", "Wesley Safadão - Devagarinho")
+            .put("by", "Gean · Premium Diamante").put("idx", 2).put("in", 214_000L)))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900))
+        shot(root, "tv_11_cartaz_premium")
     }
 }
