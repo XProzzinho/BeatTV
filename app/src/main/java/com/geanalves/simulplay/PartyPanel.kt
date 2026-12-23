@@ -540,9 +540,9 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             nivel.contains("Prata") -> Triple("#4B5563", "#111827", "#E5E7EB")
             else -> Triple("#1D4ED8", "#0B1A4A", "#BFDBFE")
         }
-        val raio = dp(28).toFloat()
+        val raio = dp(20).toFloat()
         val f = FrameLayout(context).apply {
-            elevation = dp(12).toFloat(); clipToOutline = true
+            elevation = dp(10).toFloat(); clipToOutline = true
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor(c1), Color.parseColor(c2))).apply { cornerRadius = raio }
             outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, raio) } }
         }
@@ -552,30 +552,30 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             covers[bthumb]?.let { setImageBitmap(it) } ?: loadCover(bthumb) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         f.addView(View(context).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.argb(40, 0, 0, 0), Color.argb(90, 0, 0, 0), Color.argb(225, 0, 0, 0))) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        f.addView(View(context).apply { background = GradientDrawable().apply { cornerRadius = raio; setStroke(dp(3), Color.parseColor(corNv)) } },
+        f.addView(View(context).apply { background = GradientDrawable().apply { cornerRadius = raio; setStroke(dp(2), Color.parseColor(corNv)) } },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(30), dp(26), dp(30), dp(26)) }
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(16)) }
         // topo: a bolinha com a inicial, o nome da conta e o nível
         val topo = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topo.addView(TextView(context).apply {
-            text = ini; gravity = Gravity.CENTER; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor); setStroke(dp(3), Color.parseColor(corNv)) }
-        }, LinearLayout.LayoutParams(dp(68), dp(68)).apply { rightMargin = dp(16) })
+            text = ini; gravity = Gravity.CENTER; textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor); setStroke(dp(2), Color.parseColor(corNv)) }
+        }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(12) })
         val qn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        qn.addView(text("PEDIDO DE", 12f, Color.parseColor("#CBD5E1"), true).apply { letterSpacing = 0.2f })
-        qn.addView(text(nome.ifBlank { "Alguém" }, 34f, Color.WHITE, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
+        qn.addView(text("PEDIDO DE", 10f, Color.parseColor("#CBD5E1"), true).apply { letterSpacing = 0.2f })
+        qn.addView(text(nome.ifBlank { "Alguém" }, 24f, Color.WHITE, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
         topo.addView(qn, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         val emb = emblemaDe(nivel)
-        if (emb != null) topo.addView(ImageView(context).apply { setImageResource(emb); elevation = dp(6).toFloat() }, LinearLayout.LayoutParams(dp(104), dp(104)).apply { topMargin = -dp(14) })
-        else if (nivel.isNotBlank()) topo.addView(text("PREMIUM  " + nivel.uppercase(), 15f, Color.parseColor(corNv), true).apply {
-            letterSpacing = 0.08f; setPadding(dp(14), dp(7), dp(14), dp(7))
+        if (emb != null) topo.addView(ImageView(context).apply { setImageResource(emb); elevation = dp(6).toFloat() }, LinearLayout.LayoutParams(dp(70), dp(70)).apply { topMargin = -dp(8) })
+        else if (nivel.isNotBlank()) topo.addView(text("PREMIUM  " + nivel.uppercase(), 12f, Color.parseColor(corNv), true).apply {
+            letterSpacing = 0.08f; setPadding(dp(10), dp(5), dp(10), dp(5))
             background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(Color.argb(150, 0, 0, 0)); setStroke(dp(2), Color.parseColor(corNv)) }
         })
         col.addView(topo, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
         // embaixo: a música pedida
-        col.addView(text("♪  " + musica, 30f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(8).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
-        if (sub.isNotBlank()) col.addView(text(sub, 16f, Color.parseColor("#E2E8F0"), false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0) })
+        col.addView(text("♪  " + musica, 21f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setShadowLayer(dp(8).toFloat(), 0f, dp(1).toFloat(), Color.BLACK) })
+        if (sub.isNotBlank()) col.addView(text(sub, 13f, Color.parseColor("#E2E8F0"), false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
         f.addView(col, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         return f
     }
@@ -615,8 +615,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         req.visibility = View.GONE
         centro?.let { removeView(it) }
         val c = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        c.addView(text(if (now) "🎟️  TOCANDO AGORA" else "🎟️  NOVO PEDIDO NA FILA", 16f, Color.WHITE, true).apply {
-            letterSpacing = 0.15f; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(0, 0, 0, dp(10))
+        c.addView(text(if (now) "🎟️  TOCANDO AGORA" else "🎟️  NOVO PEDIDO NA FILA", 14f, Color.WHITE, true).apply {
+            letterSpacing = 0.15f; setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), Color.BLACK); setPadding(0, 0, 0, dp(8))
         })
         val quando = if (now) "começa agora" else "toca em ${fmt(nw.optLong("in"))}"
         // pedido pelo app SoundMusic (com conta e nível): o cartaz grande com o banner da pessoa
@@ -624,7 +624,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         if (partesBy.size > 1 || nw.optString("banner").isNotBlank()) {
             c.addView(cartaz(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), partesBy[0].trim(),
                 partesBy.getOrNull(1)?.trim().orEmpty(), nw.optString("banner"), nw.optString("bthumb")),
-                LinearLayout.LayoutParams(dp(640), dp(360)))
+                LinearLayout.LayoutParams(dp(440), dp(248)))
         } else c.addView(ingresso(songName(t), listOf(artista(t), quando).filter { it.isNotBlank() }.joinToString("  ·  "), by,
             "♪ PEDIDO DE ${by.split(" · ")[0].uppercase()}", true, now, banner = nw.optString("banner"), bthumb = nw.optString("bthumb")), LinearLayout.LayoutParams(dp(560), LayoutParams.WRAP_CONTENT))
         centro = c
