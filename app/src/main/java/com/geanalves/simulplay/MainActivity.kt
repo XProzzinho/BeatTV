@@ -223,6 +223,7 @@ class MainActivity : Activity(), Link.Listener {
     private var duck = 1f
     private lateinit var osd: TextView
     private lateinit var party: PartyPanel
+    private lateinit var karaoke: KaraokeView
     private lateinit var anuncio: Anuncio
     // espelhar a tela do celular
     private lateinit var mirrorBox: FrameLayout
@@ -471,6 +472,13 @@ class MainActivity : Activity(), Link.Listener {
         party = PartyPanel(this)
         party.onHomeData = { pushHome() }
         root.addView(party, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // karaokê: a letra grande embaixo do vídeo, no tempo da música
+        karaoke = KaraokeView(this) { kid ->
+            val s = state
+            if (s == null || s.id != kid || kid != currentId || !clockReady) null
+            else if (s.playing) s.pos + (clockNow() - adjMs - s.at).coerceAtLeast(0) else s.pos
+        }
+        root.addView(karaoke, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // anúncio entre as músicas: cobre tudo enquanto o próximo vídeo carrega
         anuncio = Anuncio(this)
         anuncio.aoSair = { party.barraNoAnuncio(null) }
@@ -1027,6 +1035,7 @@ class MainActivity : Activity(), Link.Listener {
         endFade()
         stopMedia()
         party.update(JSONObject().put("on", false))
+        karaoke.desliga()
     }
 
     override fun onMessage(j: JSONObject) = handle(j)
@@ -1043,6 +1052,7 @@ class MainActivity : Activity(), Link.Listener {
             }
             "stop" -> {
                 if (::capaLoad.isInitialized) capaLoad.visibility = View.GONE
+                karaoke.desliga()
                 endFade()
                 stopMedia()
                 statusText.text = "Conectado a $phoneName\nEsperando você mandar algo pelo celular"
@@ -1076,6 +1086,8 @@ class MainActivity : Activity(), Link.Listener {
                 player.trackSelectionParameters = b.build()
             }
             "party" -> party.update(j)
+            "karaoke" -> karaoke.update(j)
+            "karaoke_aj" -> karaoke.ajuste = j.optInt("ms")
             "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray(), j.optJSONArray("cantos"), if (j.has("promo")) j.optString("promo") else null, if (j.has("divulga")) j.optString("divulga") else null) }
             "mirror" -> setMirror(j.optBoolean("on"), j.optInt("w"), j.optInt("h"), j.optInt("delay", 300))
             "audio" -> {

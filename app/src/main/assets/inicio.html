@@ -167,7 +167,13 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:SG,Roboto,Arial,san
 #anu .anuT{font:700 1.15vw sans-serif;color:#BFDBFE;padding:.6vw 1vw;background:linear-gradient(90deg,#1D4ED8,#0B1430);letter-spacing:.03em}
 #anu img{display:block;width:100%}
 @keyframes anuEntra{from{opacity:0;transform:translateY(3vh)}to{opacity:1;transform:none}}
+.barra{display:none;position:fixed;left:50%;top:3.2vh;transform:translateX(-50%);z-index:50;align-items:center;gap:1.2vw;padding:1vh 2.2vw;border-radius:99px;
+ background:linear-gradient(90deg,#38BDF8,#1D4ED8);box-shadow:0 0 30px rgba(56,189,248,.55);color:#fff;font-family:inherit;white-space:nowrap}
+.barra b{font-size:3.4vh;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.barra span{font-size:2.4vh;font-weight:700;opacity:.92}
+.barra.fechado{background:linear-gradient(90deg,#F59E0B,#B45309);box-shadow:0 0 30px rgba(245,158,11,.5)}
 </style></head><body>
+<div id="barra" class="barra"><b id="barNome"></b><span id="barMsg"></span></div>
 <div id="tbox"></div>
 <div id="anu"><div class="anuT">📲 Baixe o app no seu celular</div><img id="anuImg" src="" alt=""></div>
 <div id="stage">
@@ -205,6 +211,7 @@ function setWifi(u,n){lastWifi=u||'';lastWifiName=n||'';var tw=document.getEleme
 function anuPos(){var a=$('anu'),t=$('tbox').innerHTML.trim()!='';a.style.left=t?'auto':'2.6vw';a.style.right=t?'2.6vw':'auto';a.style.bottom=t?'14vh':'3.5vh'}
 function setAnuncio(u){var a=$('anu');anuPos();if(!u){a.style.display='none';return}if($('anuImg').src!=u)$('anuImg').src=u;a.style.display='block'}
 function setLink(u){if(!u){$('lnk').style.display='none';return}$('lnkTxt').textContent=u.replace(/^https?:\/\//,'');$('lnk').style.display='block'}
+function setBar(n,f){var b=$('barra');if(!n){b.style.display='none';return}$('barNome').textContent='🍻 '+n;$('barMsg').textContent=f?'Pedidos fechados agora':'Peça sua música pelo QR';b.className='barra'+(f?' fechado':'');b.style.display='flex'}
 function setStatus(t){var h=String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('[TV]','<img src=\"tv.png\" style=\"height:1em;width:1em;vertical-align:-0.12em\">');$('foot').innerHTML=h;var f=document.getElementById('tfoot');if(f)f.innerHTML=h}
 // ---------------- temas de festa (escolhidos no Music Player): só o QR, bem animados
 var TQ='<img class="qrsrc2" src=""><i><img src="musica.png" style="height:1em;width:1em;vertical-align:-0.12em"></i>';
