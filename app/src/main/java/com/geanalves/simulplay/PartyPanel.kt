@@ -235,7 +235,14 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         qrCard.gravity = Gravity.CENTER_VERTICAL
         qrCard.background = round(th.panel, 16, if (style == "neon") th.bannerStroke else th.stroke)
         qrCard.setPadding(dp(8), dp(8), dp(8), dp(8))
-        qrCard.addView(qr, LinearLayout.LayoutParams(dp(60), dp(60)))
+        (qr.parent as? android.view.ViewGroup)?.removeView(qr)
+        val qf = faixa(8f).also { qrFaixa = it }
+        qrCard.clipChildren = false; qrCard.clipToPadding = false
+        qrCard.addView(FrameLayout(ctx).apply {
+            clipChildren = false; clipToPadding = false
+            addView(qr, FrameLayout.LayoutParams(dp(60), dp(60), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            addView(qf, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        })
         // com Wi-Fi configurado: legenda curta que acompanha o QR que está aparecendo
         for (v in listOf<View>(swapInfo, swapTitle, swapSub, swapDots)) (v.parent as? android.view.ViewGroup)?.removeView(v)
         swapInfo.removeAllViews()
@@ -276,7 +283,14 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             elevation = dp(10).toFloat()
             addView(rQr, FrameLayout.LayoutParams(dp(QR_DP), dp(QR_DP)))
         }
-        qrCol.addView(qrBox)
+        // QR com a faixa "PEÇA SUA MÚSICA" atravessando embaixo
+        val bf = faixa(9f).also { barFaixa = it }
+        qrCol.clipChildren = false; rRow.clipChildren = false; rRow.clipToPadding = false
+        qrCol.addView(FrameLayout(ctx).apply {
+            clipChildren = false; clipToPadding = false
+            addView(qrBox, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(17) })
+            addView(bf, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        })
         val carBox = FrameLayout(ctx).apply { clipChildren = true; clipToPadding = true }
         carCol.orientation = LinearLayout.VERTICAL; carCol.removeAllViews(); carRows.clear()
         repeat(4) {
@@ -356,10 +370,16 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             setColor(Color.argb(205, 15, 12, 30)); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.argb(40, 255, 255, 255))
         }
         rCorner.setPadding(dp(6), dp(6), dp(10), dp(6))
+        val cf = faixa(8.5f).also { cantoFaixa = it }
+        rCorner.clipChildren = false; rCorner.clipToPadding = false
         rCorner.addView(FrameLayout(ctx).apply {
-            background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(8).toFloat() }
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            addView(rCornerQr, FrameLayout.LayoutParams(dp(64), dp(64)))
+            clipChildren = false; clipToPadding = false
+            addView(FrameLayout(ctx).apply {
+                background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(8).toFloat() }
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+                addView(rCornerQr, FrameLayout.LayoutParams(dp(64), dp(64)))
+            }, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            addView(cf, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         })
         rCorner.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0)
@@ -1062,6 +1082,9 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val bmp = if (showWifi) wifi else qrPartyBmp
         if (rQr.tag !== bmp) { rQr.tag = bmp; rQr.setImageBitmap(bmp) }
         if (rCornerQr.tag !== bmp) { rCornerQr.tag = bmp; rCornerQr.setImageBitmap(bmp) }
+        val fv = if (showWifi) View.INVISIBLE else View.VISIBLE
+        barFaixa?.let { if (it.visibility != fv) it.visibility = fv }
+        cantoFaixa?.let { if (it.visibility != fv) it.visibility = fv }
         // cartãozinho do canto: o passo a passo vai trocando (3 s cada)
         val st = if (showWifi) 9 else ((System.currentTimeMillis() / 3_000) % 3).toInt()
         if (st != cornerStep) {
@@ -1074,7 +1097,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             val first = cornerStep < 0
             cornerStep = st
             // no QR do Wi-Fi não tem "Peça a sua" (isso é só no QR da música)
-            rCornerTitle.visibility = if (showWifi) View.GONE else View.VISIBLE
+            rCornerTitle.visibility = View.GONE
             if (first || !cornerOn) rCornerStep.text = txt
             else rCornerStep.animate().alpha(0f).translationY(-dp(8).toFloat()).setDuration(220).withEndAction {
                 rCornerStep.text = txt; rCornerStep.translationY = dp(8).toFloat()
@@ -1409,6 +1432,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
                 val wifi = phase == 0
                 qr.animate().cancel(); qr.alpha = 0f
                 qr.setImageBitmap(if (wifi) wifiBmp else qrPartyBmp)
+                qrFaixa?.visibility = if (wifi) View.INVISIBLE else View.VISIBLE
                 qr.animate().alpha(1f).setDuration(350).start()
                 swapTitle.text = if (wifi) android.text.SpannableStringBuilder(wifiIcone(swapTitle.textSize * 1.3f)).append("  Wi-Fi") else Icones.musica(context, swapTitle.textSize, "  2. Peça sua música")
                 swapSub.text = if (wifi) "Aponte a câmera e conecte" else "Escolha e já começa na TV"
@@ -1420,6 +1444,7 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
             if (swapInfo.visibility == View.VISIBLE) {
                 swapInfo.visibility = View.GONE; swapPhase = -1
                 qrPartyBmp?.let { qr.setImageBitmap(it) }
+                qrFaixa?.visibility = View.VISIBLE
                 qrCard.background = round(th.panel, 16, if (style == "neon") th.bannerStroke else th.stroke)
             }
             // explicação do QR code: aparece 20 s a cada 2 minutos (o QR fica sempre)
@@ -1452,8 +1477,8 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
     override fun onDetachedFromWindow() { removeCallbacks(cycle); super.onDetachedFromWindow() }
 
     /**
-     * QR personalizado: bolinhas arredondadas com as cores da festa, "olhos" arredondados
-     * e um ícone no meio (o QR aguenta porque usa a correção de erro mais forte).
+     * QR no visual do SoundBeat (prévia 5): pontinhos em losango com azul em degradê, "olhos" arredondados
+     * e uma bolinha azul com o ícone branco no meio (o QR aguenta porque usa a correção de erro mais forte).
      */
     private fun fancyQr(text: String, size: Int, c1: Int, c2: Int, icon: String): Bitmap {
         val margin = 2
@@ -1469,41 +1494,63 @@ class PartyPanel(ctx: Context) : FrameLayout(ctx) {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             shader = android.graphics.LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), c1, c2, android.graphics.Shader.TileMode.CLAMP)
         }
-        // os 3 "olhos" dos cantos ficam quadrados (é o que o leitor do celular procura primeiro)
         val eyes = listOf(margin to margin, n - margin - 7 to margin, margin to n - margin - 7)
         fun inEye(x: Int, y: Int) = eyes.any { (ex, ey) -> x in ex until ex + 7 && y in ey until ey + 7 }
-        val mid = n / 2; val hole = (n0 * 0.10).toInt() // espaço do ícone no meio
-        val rr = cell * 0.3f
+        val mid = n / 2; val hole = (n0 * 0.11).toInt() // espaço do ícone no meio
+        val path = android.graphics.Path()
         for (y in 0 until n) for (x in 0 until n) {
             if (!m[x, y] || inEye(x, y)) continue
             if (kotlin.math.abs(x - mid) <= hole && kotlin.math.abs(y - mid) <= hole) continue
-            c.drawRoundRect(android.graphics.RectF(x * cell, y * cell, (x + 1) * cell, (y + 1) * cell), rr, rr, p)
+            // losango que encosta no vizinho (o leitor vê os quadradinhos inteiros)
+            val l = x * cell; val t = y * cell; val e = cell * 0.02f
+            path.moveTo(l + cell / 2, t + e); path.lineTo(l + cell - e, t + cell / 2)
+            path.lineTo(l + cell / 2, t + cell - e); path.lineTo(l + e, t + cell / 2); path.close()
         }
-        val white = android.graphics.Paint().apply { color = Color.WHITE }
+        c.drawPath(path, p)
+        // os 3 "olhos" dos cantos: quadrados arredondados (é o que a câmera procura primeiro)
+        val white = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         for ((ex, ey) in eyes) {
-            c.drawRect(ex * cell, ey * cell, (ex + 7) * cell, (ey + 7) * cell, p)
-            c.drawRect((ex + 1) * cell, (ey + 1) * cell, (ex + 6) * cell, (ey + 6) * cell, white)
-            c.drawRect((ex + 2) * cell, (ey + 2) * cell, (ex + 5) * cell, (ey + 5) * cell, p)
+            val l = ex * cell; val t = ey * cell
+            c.drawRoundRect(android.graphics.RectF(l, t, l + 7 * cell, t + 7 * cell), cell * 2.2f, cell * 2.2f, p)
+            c.drawRoundRect(android.graphics.RectF(l + cell, t + cell, l + 6 * cell, t + 6 * cell), cell * 1.5f, cell * 1.5f, white)
+            c.drawRoundRect(android.graphics.RectF(l + 2 * cell, t + 2 * cell, l + 5 * cell, t + 5 * cell), cell, cell, p)
         }
-        // ícone no meio
+        // ícone no meio: bolinha azul em degradê com o símbolo branco
         val r = (hole + 0.5f) * cell
-        val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        c.drawRoundRect(android.graphics.RectF(size / 2f - r, size / 2f - r, size / 2f + r, size / 2f + r), r * 0.4f, r * 0.4f, bg)
+        val cx = size / 2f; val cy = size / 2f
+        c.drawCircle(cx, cy, r, white)
+        c.drawCircle(cx, cy, r * 0.92f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(cx - r, cy - r, cx + r, cy + r, c1, c2, android.graphics.Shader.TileMode.CLAMP)
+        })
         if (icon == "📶" || icon == "🎵") {
-            // símbolo azul (Wi-Fi ou música) no meio do QR
-            val d = context.getDrawable(if (icon == "📶") R.drawable.wifi_ico else R.drawable.musica_ico)!!
-            val ir = (r * 0.8f).toInt()
-            d.setBounds((size / 2f - ir).toInt(), (size / 2f - ir).toInt(), (size / 2f + ir).toInt(), (size / 2f + ir).toInt()); d.draw(c)
+            val d = context.getDrawable(if (icon == "📶") R.drawable.wifi_ico else R.drawable.musica_ico)!!.mutate()
+            d.setTint(Color.WHITE)
+            val ir = (r * 0.55f).toInt()
+            d.setBounds((cx - ir).toInt(), (cy - ir).toInt(), (cx + ir).toInt(), (cy + ir).toInt()); d.draw(c)
         } else {
-            val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = r * 1.15f; textAlign = android.graphics.Paint.Align.CENTER }
+            val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = r * 1.0f; textAlign = android.graphics.Paint.Align.CENTER }
             val fm = tp.fontMetrics
-            c.drawText(icon, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, tp)
+            c.drawText(icon, cx, cy - (fm.ascent + fm.descent) / 2f, tp)
         }
         return bmp
     }
 
-    private val MUSIC_A = Color.parseColor("#1D4ED8")
-    private val MUSIC_B = Color.parseColor("#38BDF8")
+    /** faixa azul inclinada "PEÇA SUA MÚSICA" (igual à do SoundBeat), por cima da parte de baixo do QR */
+    private fun faixa(sp: Float) = TextView(context).apply {
+        text = "PEÇA SUA MÚSICA"; textSize = sp; setTextColor(Color.WHITE)
+        typeface = Fonte.de(context, 700) ?: Typeface.DEFAULT_BOLD; letterSpacing = 0.04f
+        gravity = Gravity.CENTER; maxLines = 1
+        background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8")))
+        setPadding(dp(7), dp(3), dp(7), dp(3))
+        rotation = -3f; elevation = dp(14).toFloat()
+    }
+    private var barFaixa: TextView? = null
+    private var cantoFaixa: TextView? = null
+    private var qrFaixa: TextView? = null
+
+    private val MUSIC_A = Color.parseColor("#38BDF8")
+    private val MUSIC_B = Color.parseColor("#1D4ED8")
     private val WIFI_A = Color.parseColor("#0369A1")
     private val WIFI_B = Color.parseColor("#0891B2")
 
