@@ -59,14 +59,14 @@ class ReacoesView(c: Context) : View(c) {
         if (e !in EMOJIS.indices || width == 0) return
         val agora = SystemClock.uptimeMillis()
         val n = quantas.coerceIn(1, 10)
-        val base = 0.08f + rnd.nextFloat() * 0.84f     // os toques da mesma pessoa saem de perto um do outro
+        val base = 0.31f + rnd.nextFloat() * 0.61f     // longe do canto do QR; os toques da mesma pessoa saem de perto um do outro
         // o nome aparece só na primeira de cada pessoa (e de novo depois de 6 s)
         val quem = nome.trim().take(16)
         val comNome = quem.isNotEmpty() && agora - (ultimoNome[quem] ?: -99_999L) > 6000
         if (comNome) { if (ultimoNome.size > 100) ultimoNome.clear(); ultimoNome[quem] = agora }
         for (i in 0 until n) {
             while (vivos.size >= MAXIMO) vivos.removeAt(0)
-            vivos += P(e, (base + (rnd.nextFloat() - 0.5f) * 0.10f * min(i, 4)).coerceIn(0.05f, 0.95f), agora + i * 90L, 2600L + rnd.nextInt(900),
+            vivos += P(e, (base + (rnd.nextFloat() - 0.5f) * 0.10f * min(i, 4)).coerceIn(0.29f, 0.95f), agora + i * 90L, 2600L + rnd.nextInt(900),
                 (38 + rnd.nextInt(18)) * d, (10 + rnd.nextInt(16)) * d, rnd.nextFloat() * 6.28f, 0.50f + rnd.nextFloat() * 0.25f, if (i == 0 && comNome) quem else "")
         }
         val q = conta[e]; q.addLast(longArrayOf(agora, n.toLong()))
