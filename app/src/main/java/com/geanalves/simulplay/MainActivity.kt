@@ -183,6 +183,9 @@ class MainActivity : Activity(), Link.Listener {
     private lateinit var musicView: FrameLayout
     private lateinit var musicCover: ImageView
     private lateinit var musicTitle: TextView
+    private lateinit var musicBar: View
+    private lateinit var musicFill: View
+    private lateinit var musicTime: TextView
     private var musicCoverId = ""
     private fun px(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun webLp() = if (musicMode) FrameLayout.LayoutParams(px(356), px(200), Gravity.TOP or Gravity.START) // o YouTube exige no mínimo 200 de altura
@@ -326,8 +329,21 @@ class MainActivity : Activity(), Link.Listener {
             maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(px(40), px(24), px(40), 0)
         }
         mcol.addView(musicTitle, LinearLayout.LayoutParams(px(760), LinearLayout.LayoutParams.WRAP_CONTENT))
+        // barra de progresso da música
+        val mtrack = FrameLayout(this).apply { background = GradientDrawable().apply { setColor(Color.parseColor("#1E2A52")); cornerRadius = px(3).toFloat() } }
+        musicFill = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"))).apply { cornerRadius = px(3).toFloat() }
+        }
+        mtrack.addView(musicFill, FrameLayout.LayoutParams(0, MATCH_PARENT))
+        musicBar = mtrack
+        mcol.addView(musicBar, LinearLayout.LayoutParams(px(520), px(6)).apply { topMargin = px(28) })
+        musicTime = TextView(this).apply {
+            textSize = 16f; setTextColor(Color.parseColor("#9CC8FF")); gravity = Gravity.CENTER; setPadding(0, px(8), 0, 0)
+        }
+        mcol.addView(musicTime, LinearLayout.LayoutParams(px(520), LinearLayout.LayoutParams.WRAP_CONTENT))
         mcol.addView(TextView(this).apply {
-            textSize = 15f; text = Icones.musica(context, textSize, "  Modo só música  ·  aperte ☰ no controle pra ver o vídeo"); setTextColor(Color.parseColor("#9CC8FF")); gravity = Gravity.CENTER; setPadding(0, px(12), 0, 0)
+            textSize = 15f; text = Icones.musica(context, textSize, "  Modo só música  ·  aperte ☰ no controle pra ver o vídeo"); setTextColor(Color.parseColor("#9CC8FF")); gravity = Gravity.CENTER; setPadding(0, px(16), 0, 0)
         })
         musicView.addView(mcol, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         root.addView(musicView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -557,6 +573,19 @@ class MainActivity : Activity(), Link.Listener {
             nowTime.text = if (dur > 0) "${fmt(pos)}  /  ${fmt(dur)}" else fmt(pos)
             if (!s!!.playing) statusText.text = "Pausado"
             else if (statusText.text.startsWith("Pausado")) statusText.text = "Tocando junto com $phoneName"
+        }
+        // barra de progresso na tela de "só música" com o YouTube (o áudio local já usa a nowBar acima)
+        if (::musicBar.isInitialized) {
+            val ytMusic = musicMode && !mirrorOn && kind == "youtube" && ytDur > 0
+            musicBar.visibility = if (ytMusic) View.VISIBLE else View.GONE
+            musicTime.visibility = if (ytMusic) View.VISIBLE else View.GONE
+            if (ytMusic) {
+                val est = (if (ytState == 1) ytPos + ((SystemClock.elapsedRealtime() - ytPosAt) * ytRate).toLong() else ytPos).coerceIn(0L, ytDur)
+                val w = (resources.displayMetrics.density * 520).toInt()
+                musicFill.layoutParams = musicFill.layoutParams.apply { width = (w.toLong() * est / ytDur).toInt() }
+                musicFill.requestLayout()
+                musicTime.text = "${fmt(est)}  /  ${fmt(ytDur)}"
+            }
         }
         // nome do vídeo quando começa a tocar
         if (playingNow && !wasPlaying && showingVideo && lastTitle.isNotBlank()) {
@@ -1085,6 +1114,7 @@ class MainActivity : Activity(), Link.Listener {
                 if (q == 2) b.setMaxVideoSize(854, 480)
                 player.trackSelectionParameters = b.build()
             }
+            "musica" -> setMusicMode(j.optBoolean("on"))
             "party" -> party.update(j)
             "karaoke" -> karaoke.update(j)
             "karaoke_aj" -> karaoke.ajuste = j.optInt("ms")
