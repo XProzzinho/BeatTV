@@ -226,6 +226,7 @@ class MainActivity : Activity(), Link.Listener {
     private var duck = 1f
     private lateinit var osd: TextView
     private lateinit var party: PartyPanel
+    private lateinit var reacoes: ReacoesView
     private lateinit var karaoke: KaraokeView
     private lateinit var anuncio: Anuncio
     // espelhar a tela do celular
@@ -488,6 +489,9 @@ class MainActivity : Activity(), Link.Listener {
         party = PartyPanel(this)
         party.onHomeData = { pushHome() }
         root.addView(party, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        // reações dos convidados, por cima do vídeo e da festa
+        reacoes = ReacoesView(this)
+        root.addView(reacoes, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // karaokê: a letra grande embaixo do vídeo, no tempo da música
         karaoke = KaraokeView(this) { kid ->
             val s = state
@@ -1116,6 +1120,8 @@ class MainActivity : Activity(), Link.Listener {
             }
             "musica" -> setMusicMode(j.optBoolean("on"))
             "party" -> party.update(j)
+            // convidado tocou numa reação (🔥 ❤️ 👏…) no celular: sobe na tela
+            "reacao" -> reacoes.mostra(j.optInt("e", -1), j.optInt("c", 1), j.optString("n"))
             "karaoke" -> karaoke.update(j)
             "karaoke_aj" -> karaoke.ajuste = j.optInt("ms")
             "anuncios" -> host?.let { anuncio.prepara(it, j.optJSONArray("ids") ?: org.json.JSONArray(), j.optJSONArray("cantos"), if (j.has("promo")) j.optString("promo") else null, if (j.has("divulga")) j.optString("divulga") else null) }

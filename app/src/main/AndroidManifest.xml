@@ -29,7 +29,7 @@
     </queries>
 
     <application
-        android:label="SoundMusic TV"
+        android:label="${nomeApp}"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"

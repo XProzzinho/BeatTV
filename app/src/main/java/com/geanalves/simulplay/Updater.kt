@@ -48,6 +48,7 @@ object Updater {
 
     /** procura versão nova (no máximo a cada 30 min, a não ser que force) */
     fun check(ctx: Context, force: Boolean = false, autoDownload: Boolean = false) {
+        if (ctx.packageName.endsWith(".teste")) return   // o app de teste não se atualiza sozinho
         val now = System.currentTimeMillis()
         if (!force && now - lastCheck < 30 * 60_000) return
         if (stage == Stage.DOWNLOADING || stage == Stage.INSTALLING) return

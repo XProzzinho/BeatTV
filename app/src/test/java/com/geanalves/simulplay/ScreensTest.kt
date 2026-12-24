@@ -95,5 +95,14 @@ class ScreensTest {
             .put("by", "Gean · Premium Diamante").put("idx", 2).put("in", 214_000L)))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900))
         shot(root, "tv_11_cartaz_premium")
+        // reações dos convidados subindo por cima do vídeo
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16000))
+        fun reage(e: Int, c: Int, n: String) { a.onMessage(JSONObject().put("t", "reacao").put("e", e).put("c", c).put("n", n)); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(170)) }
+        reage(1, 2, "Ana"); reage(2, 3, "Bia"); reage(4, 1, "Carlos"); reage(3, 2, "João"); reage(5, 2, "Lucas")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        shot(root, "tv_12_reacoes")
+        repeat(5) { reage(0, 5, "Gean") }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
+        shot(root, "tv_13_reacoes_combo")
     }
 }

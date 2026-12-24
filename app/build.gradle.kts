@@ -15,6 +15,10 @@ android {
         val build = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionCode = build
         versionName = "1.$build"
+        // app de teste (-Pteste=1): instala do lado do SoundMusic TV normal, com outro nome
+        val teste = project.findProperty("teste") == "1"
+        if (teste) applicationIdSuffix = ".teste"
+        manifestPlaceholders["nomeApp"] = if (teste) "SoundMusic TV Teste" else "SoundMusic TV"
     }
 
     signingConfigs {
